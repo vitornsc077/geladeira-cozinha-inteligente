@@ -42,8 +42,8 @@
         >
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <!-- Inputs reais de captura: câmera traseira (principal) e galeria (secundária) -->
-            <input type="file" id="input-camera" accept="image/*" capture="environment" class="sr-only">
-            <input type="file" id="input-galeria" accept="image/*" class="sr-only">
+            <input type="file" id="input-camera" accept="image/*" capture="environment" class="hidden">
+            <input type="file" id="input-galeria" accept="image/jpeg,image/png,image/webp,image/heic,image/*" class="hidden">
 
             <!-- Área Inicial de Escolha da Foto -->
             <section id="area-captura" class="pastel-card rounded-3xl p-6 sm:p-9 text-center space-y-6">
@@ -62,30 +62,34 @@
                 </div>
 
                 <div class="space-y-3 max-w-sm mx-auto">
-                    <!-- Botão Principal: Câmera Traseira -->
-                    <button
-                        type="button"
+                    <!-- Botão Principal: Câmera Traseira (label nativo 100% compatível com iOS e Android) -->
+                    <label
+                        for="input-camera"
                         id="btn-abrir-camera"
-                        class="w-full min-h-[52px] py-3.5 px-5 rounded-xl bg-pastel-red hover:bg-pastel-redHover active:scale-[0.99] text-white font-bold text-sm sm:text-base pastel-red-shadow flex items-center justify-center gap-2.5 transition-all"
+                        role="button"
+                        tabindex="0"
+                        class="cursor-pointer w-full min-h-[52px] py-3.5 px-5 rounded-xl bg-pastel-red hover:bg-pastel-redHover active:scale-[0.99] text-white font-bold text-sm sm:text-base pastel-red-shadow flex items-center justify-center gap-2.5 transition-all select-none"
                     >
                         <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h2l1.5-2h7L17 7h2a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
                             <circle cx="12" cy="13" r="3" />
                         </svg>
                         <span>Tirar foto</span>
-                    </button>
+                    </label>
 
-                    <!-- Opção Secundária: Galeria -->
-                    <button
-                        type="button"
+                    <!-- Opção Secundária: Galeria (label nativo 100% compatível com iOS e Android) -->
+                    <label
+                        for="input-galeria"
                         id="btn-abrir-galeria"
-                        class="w-full min-h-[48px] py-3.5 px-5 rounded-xl bg-pastel-inset hover:bg-pastel-hover border border-pastel-border hover:border-pastel-borderStrong active:scale-[0.99] text-pastel-ink font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all"
+                        role="button"
+                        tabindex="0"
+                        class="cursor-pointer w-full min-h-[48px] py-3.5 px-5 rounded-xl bg-pastel-inset hover:bg-pastel-hover border border-pastel-border hover:border-pastel-borderStrong active:scale-[0.99] text-pastel-ink font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all select-none"
                     >
                         <svg class="w-5 h-5 text-pastel-red" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
                         </svg>
                         <span>Escolher da galeria</span>
-                    </button>
+                    </label>
                 </div>
             </section>
 
@@ -207,6 +211,50 @@
             </button>
         </div>
     </div>
+
+    {% elif estado == 'bloqueado' %}
+    <!-- ========================================================= -->
+    <!-- ESTADO 2A: TIMEOUT DE 5 MINUTOS (FOTO ALEATÓRIA SEM COMIDA)-->
+    <!-- ========================================================= -->
+    <section class="max-w-2xl mx-auto pastel-card rounded-3xl border-pastel-blushBorder p-6 sm:p-8 text-center space-y-5 animate-fade-in">
+        <div class="w-16 h-16 mx-auto rounded-2xl bg-pastel-blush border border-pastel-blushBorder text-pastel-redText flex items-center justify-center">
+            <svg class="w-9 h-9" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+        </div>
+
+        <div class="space-y-2 max-w-md mx-auto">
+            <span class="inline-block text-[11px] font-bold uppercase tracking-widest px-3 py-1 rounded-full bg-pastel-blush border border-pastel-blushBorder text-pastel-redText">
+                Envio bloqueado temporariamente
+            </span>
+            <h2 class="font-editorial text-xl sm:text-2xl font-bold text-pastel-ink">
+                Não é permitido mandar fotos aleatórias
+            </h2>
+            <p class="text-xs sm:text-sm text-pastel-muted leading-relaxed">
+                {{ mensagem_bloqueio }}
+            </p>
+        </div>
+
+        <div class="max-w-xs mx-auto rounded-2xl bg-pastel-inset border border-pastel-border p-4 space-y-1">
+            <p class="text-[11px] font-bold uppercase tracking-widest text-pastel-dim">Tempo restante</p>
+            <p
+                id="countdown-bloqueio"
+                data-segundos="{{ segundos_restantes }}"
+                class="font-editorial text-3xl font-extrabold text-pastel-redText tracking-wider"
+            >
+                {{ "%02d:%02d"|format(segundos_restantes // 60, segundos_restantes % 60) }}
+            </p>
+        </div>
+
+        <div id="acao-bloqueio-liberado" class="hidden pt-1">
+            <a
+                href="{{ url_for('cozinha.identificar') }}"
+                class="inline-flex items-center justify-center gap-2 min-h-[48px] px-7 py-3 rounded-xl bg-pastel-red hover:bg-pastel-redHover text-white font-bold text-sm pastel-red-shadow transition-all"
+            >
+                <span>Liberado! Enviar foto de comida</span>
+            </a>
+        </div>
+    </section>
 
     {% elif estado == 'erro' %}
     <!-- ========================================================= -->

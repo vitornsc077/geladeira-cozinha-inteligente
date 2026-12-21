@@ -46,7 +46,7 @@ class Config:
 
     # Limite de upload (15 MB para fotos em alta resolução de celulares)
     MAX_CONTENT_LENGTH = 15 * 1024 * 1024
-    ALLOWED_IMAGE_EXTENSIONS = {"png", "jpg", "jpeg", "webp", "bmp", "gif"}
+    ALLOWED_IMAGE_EXTENSIONS = {"png", "jpg", "jpeg", "jfif", "webp", "bmp", "gif"}
 
     # Configurações do Google Gemini
     GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()

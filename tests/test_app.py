@@ -510,6 +510,45 @@ def test_fluxo_2fa_por_email_completo():
         db.drop_all()
 
 
+def test_timeout_5_minutos_foto_aleatoria(client):
+    """Foto sem comida aplica timeout de 5 min no banco e bloqueia novos envios."""
+    cadastrar_e_logar(client, nome="Teste Timeout", email="timeout@teste.com", senha="senha123")
+
+    resultado_aleatorio = AnaliseCozinhaResultado(
+        sucesso=False,
+        tipo_falha="foto_aleatoria",
+        motivo_falha="Não é permitido enviar fotos aleatórias que não tenham relação com comida.",
+        itens_identificados=[],
+    )
+
+    with patch(
+        "routes.cozinha.analisar_ingredientes_e_sugerir_receitas",
+        return_value=resultado_aleatorio,
+    ):
+        resp = client.post(
+            "/identificar",
+            data={"foto": (criar_imagem_teste(), "selfie.jpg")},
+            content_type="multipart/form-data",
+        )
+
+    assert resp.status_code == 429
+    html = resp.data.decode("utf-8")
+    assert "Não é permitido mandar fotos aleatórias" in html
+    assert "countdown-bloqueio" in html
+
+    # Mesmo recarregando /identificar ou tentando novo POST, continua bloqueado
+    resp_get = client.get("/identificar")
+    assert resp_get.status_code == 200
+    assert "countdown-bloqueio" in resp_get.data.decode("utf-8")
+
+    resp_post_bloqueado = client.post(
+        "/identificar",
+        data={"foto": (criar_imagem_teste(), "outra.jpg")},
+        content_type="multipart/form-data",
+    )
+    assert resp_post_bloqueado.status_code == 429
+
+
 def test_decompression_bomb_e_limites_payload(client):
 
     from services.image_service import ImageProcessingError, processar_imagem_upload
@@ -526,6 +565,15 @@ def test_decompression_bomb_e_limites_payload(client):
     ):
         with pytest.raises(ImageProcessingError):
             processar_imagem_upload(arquivo_fake, extensoes_permitidas={"jpg", "jpeg"})
+
+    # Verifica que upload da galeria sem MIME (comum no Android) é aceito pelo Pillow
+    arquivo_android = FileStorage(
+        stream=criar_imagem_teste(),
+        filename="IMG_20261221",
+        content_type="application/octet-stream",
+    )
+    img_ok = processar_imagem_upload(arquivo_android, extensoes_permitidas={"jpg", "jpeg", "png"})
+    assert img_ok.largura > 0 and img_ok.altura > 0
 
     # Verifica limites de tamanho no payload de /api/receitas/marcar-feita
     cadastrar_e_logar(client, nome="Limites", email="limites@teste.com", senha="senha123")

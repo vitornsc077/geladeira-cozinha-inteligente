@@ -58,8 +58,13 @@ def processar_imagem_upload(
     filename = (arquivo.filename or "").strip()
     mimetype = (arquivo.mimetype or "").strip().lower()
 
-    if not _extensao_valida(filename, extensoes_permitidas) and not mimetype.startswith(
-        "image/"
+    # Em alguns celulares Android/iOS, fotos da galeria chegam com mimetype vazio
+    # ou application/octet-stream; deixamos o Pillow validar os bytes reais da imagem.
+    if (
+        mimetype
+        and not mimetype.startswith("image/")
+        and mimetype != "application/octet-stream"
+        and not _extensao_valida(filename, extensoes_permitidas)
     ):
         raise ImageProcessingError(
             "Formato de arquivo não suportado. Envie uma imagem JPG, PNG ou WEBP."

@@ -2,6 +2,7 @@ document.addEventListener("DOMContentLoaded", () => {
     inicializarAbasAutenticacao();
     inicializarToggleSenha();
     inicializarCapturaFoto();
+    inicializarCountdownBloqueio();
     inicializarMarcarComoFeita();
     inicializarHistorico();
 });
@@ -55,15 +56,28 @@ function inicializarToggleSenha() {
 /* -------------------------------------------------------------------------- */
 /* 2. Captura de Foto (Câmera / Galeria) + Compressão + UX Nielsen + Cancelar */
 /* -------------------------------------------------------------------------- */
-async function comprimirImagemCliente(arquivo, maxDim = 960, qualidade = 0.8) {
-    // Comprime fotos pesadas de celular no próprio navegador para upload quase instantâneo
+async function comprimirImagemCliente(arquivo, maxDim = 640, qualidade = 0.75) {
+    // Comprime fotos pesadas de celular no navegador com fallback seguro (evita travar em HEIC/Android)
     return new Promise((resolve) => {
+        let finalizado = false;
+        const concluir = (resultado) => {
+            if (finalizado) return;
+            finalizado = true;
+            resolve(resultado);
+        };
+
+        const timeoutSeguranca = window.setTimeout(() => concluir(arquivo), 4000);
         const img = new Image();
         const url = URL.createObjectURL(arquivo);
 
         img.onload = () => {
+            window.clearTimeout(timeoutSeguranca);
             URL.revokeObjectURL(url);
             let { width, height } = img;
+            if (!width || !height) {
+                concluir(arquivo);
+                return;
+            }
             if (width > maxDim || height > maxDim) {
                 const escala = Math.min(maxDim / width, maxDim / height);
                 width = Math.round(width * escala);
@@ -75,30 +89,34 @@ async function comprimirImagemCliente(arquivo, maxDim = 960, qualidade = 0.8) {
             canvas.height = height;
             const ctx = canvas.getContext("2d");
             if (!ctx) {
-                resolve(arquivo);
+                concluir(arquivo);
                 return;
             }
             ctx.fillStyle = "#FFFFFF";
             ctx.fillRect(0, 0, width, height);
             ctx.drawImage(img, 0, 0, width, height);
 
-            canvas.toBlob(
-                (blob) => {
-                    if (!blob || blob.size >= arquivo.size) {
-                        resolve(arquivo);
-                        return;
-                    }
-                    const nomeBase = (arquivo.name || "foto").replace(/\.[^.]+$/, "");
-                    resolve(new File([blob], `${nomeBase}.jpg`, { type: "image/jpeg" }));
-                },
-                "image/jpeg",
-                qualidade
-            );
+            try {
+                canvas.toBlob(
+                    (blob) => {
+                        if (!blob || blob.size >= arquivo.size) {
+                            concluir(arquivo);
+                            return;
+                        }
+                        concluir(blob);
+                    },
+                    "image/jpeg",
+                    qualidade
+                );
+            } catch {
+                concluir(arquivo);
+            }
         };
 
         img.onerror = () => {
+            window.clearTimeout(timeoutSeguranca);
             URL.revokeObjectURL(url);
-            resolve(arquivo);
+            concluir(arquivo);
         };
 
         img.src = url;
@@ -194,7 +212,12 @@ function inicializarCapturaFoto() {
         const arquivo = inputAtivo.files && inputAtivo.files[0];
         if (!arquivo) return;
 
-        if (arquivo.type && !arquivo.type.startsWith("image/")) {
+        // No Android, fotos da galeria podem vir sem MIME ou como application/octet-stream
+        if (
+            arquivo.type &&
+            !arquivo.type.startsWith("image/") &&
+            arquivo.type !== "application/octet-stream"
+        ) {
             mostrarToast("Escolha uma foto em JPG, PNG ou WEBP.", "erro");
             resetarCaptura();
             return;
@@ -202,16 +225,29 @@ function inicializarCapturaFoto() {
 
         inputAtivo.setAttribute("name", "foto");
         inputInativo.removeAttribute("name");
-        inputInativo.value = "";
+        try {
+            inputInativo.value = "";
+        } catch {
+            // Ignora em navegadores que restringem limpar input file
+        }
         arquivoAtual = arquivo;
 
         if (previewObjectUrl) {
             URL.revokeObjectURL(previewObjectUrl);
         }
         previewObjectUrl = URL.createObjectURL(arquivo);
+        imgPreview.onerror = () => {
+            const reader = new FileReader();
+            reader.onload = () => {
+                if (typeof reader.result === "string") {
+                    imgPreview.src = reader.result;
+                }
+            };
+            reader.readAsDataURL(arquivo);
+        };
         imgPreview.src = previewObjectUrl;
 
-        const tamanhoKB = Math.round(arquivo.size / 1024);
+        const tamanhoKB = Math.max(1, Math.round(arquivo.size / 1024));
         const tamanhoFmt = tamanhoKB >= 1024 ? `${(tamanhoKB / 1024).toFixed(2)} MB` : `${tamanhoKB} KB`;
         previewMeta.textContent = `${arquivo.name || "Foto"} · ${tamanhoFmt}`;
 
@@ -219,8 +255,15 @@ function inicializarCapturaFoto() {
         areaPreview.classList.remove("hidden");
     };
 
-    btnCamera?.addEventListener("click", () => inputCamera.click());
-    btnGaleria?.addEventListener("click", () => inputGaleria.click());
+    // Acessibilidade por teclado nos labels nativos (click já é nativo do HTML <label for="...">)
+    [btnCamera, btnGaleria].forEach((lbl) => {
+        lbl?.addEventListener("keydown", (event) => {
+            if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                lbl.click();
+            }
+        });
+    });
     btnTrocar?.addEventListener("click", resetarCaptura);
     btnTirarOutra?.addEventListener("click", () => {
         resetarCaptura();
@@ -275,7 +318,11 @@ function inicializarCapturaFoto() {
             etapaTimeout = window.setTimeout(() => atualizarEtapaVisual(3), 2600);
 
             const formData = new FormData();
-            formData.append("foto", arquivoOtimizado, arquivoOtimizado.name || "ingredientes.jpg");
+            const nomeEnvio =
+                arquivoOtimizado instanceof File && arquivoOtimizado.name
+                    ? arquivoOtimizado.name
+                    : "ingredientes.jpg";
+            formData.append("foto", arquivoOtimizado, nomeEnvio);
             const csrfToken = obterCsrfToken();
             if (csrfToken) {
                 formData.append("csrf_token", csrfToken);
@@ -303,8 +350,9 @@ function inicializarCapturaFoto() {
             if (novoMain && mainAtual) {
                 mainAtual.innerHTML = novoMain.innerHTML;
                 window.scrollTo({ top: 0, behavior: "smooth" });
-                // Re-vincula eventos para a nova tela (Marcar como feita ou nova captura)
+                // Re-vincula eventos para a nova tela (Marcar como feita, nova captura ou countdown de bloqueio)
                 inicializarCapturaFoto();
+                inicializarCountdownBloqueio();
                 inicializarMarcarComoFeita();
             } else {
                 window.location.reload();
@@ -572,6 +620,41 @@ function inicializarHistorico() {
             fecharModal();
         }
     });
+}
+
+/* -------------------------------------------------------------------------- */
+/* Contador regressivo de timeout (5 min por foto aleatória)                  */
+/* -------------------------------------------------------------------------- */
+function inicializarCountdownBloqueio() {
+    const el = document.getElementById("countdown-bloqueio");
+    const acaoLiberada = document.getElementById("acao-bloqueio-liberado");
+    if (!el) return;
+
+    let restantes = Number.parseInt(el.dataset.segundos || "0", 10);
+    if (Number.isNaN(restantes) || restantes < 0) restantes = 0;
+
+    const formatar = (seg) => {
+        const m = String(Math.floor(seg / 60)).padStart(2, "0");
+        const s = String(seg % 60).padStart(2, "0");
+        return `${m}:${s}`;
+    };
+
+    el.textContent = formatar(restantes);
+    if (restantes === 0) {
+        acaoLiberada?.classList.remove("hidden");
+        return;
+    }
+
+    const intervalo = window.setInterval(() => {
+        restantes -= 1;
+        if (restantes <= 0) {
+            el.textContent = "00:00";
+            window.clearInterval(intervalo);
+            acaoLiberada?.classList.remove("hidden");
+            return;
+        }
+        el.textContent = formatar(restantes);
+    }, 1000);
 }
 
 /* -------------------------------------------------------------------------- */

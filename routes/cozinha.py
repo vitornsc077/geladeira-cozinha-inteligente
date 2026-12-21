@@ -1,4 +1,5 @@
 import json
+from datetime import datetime, timedelta
 
 from flask import (
     Blueprint,
@@ -12,11 +13,38 @@ from flask import (
 )
 from flask_login import current_user, login_required
 
-from models import HistoricoReceita, db
+from models import BloqueioFotoAleatoria, HistoricoReceita, db
 from services.gemini_service import GeminiServiceError, analisar_ingredientes_e_sugerir_receitas
 from services.image_service import ImageProcessingError, processar_imagem_upload
 
 cozinha_bp = Blueprint("cozinha", __name__)
+
+TIMEOUT_FOTO_ALEATORIA_MINUTOS = 5
+
+
+def _obter_bloqueio_ativo(user_id: int) -> BloqueioFotoAleatoria | None:
+    """Retorna o bloqueio de 5 min ativo para o usuário, se ainda estiver vigente."""
+    agora = datetime.now()
+    return (
+        BloqueioFotoAleatoria.query.filter(
+            BloqueioFotoAleatoria.user_id == user_id,
+            BloqueioFotoAleatoria.bloqueado_ate > agora,
+        )
+        .order_by(BloqueioFotoAleatoria.bloqueado_ate.desc())
+        .first()
+    )
+
+
+def _registrar_bloqueio_foto_aleatoria(user_id: int, motivo: str) -> BloqueioFotoAleatoria:
+    """Aplica timeout de 5 minutos ao usuário que enviou foto sem relação com comida."""
+    bloqueio = BloqueioFotoAleatoria(
+        user_id=user_id,
+        bloqueado_ate=datetime.now() + timedelta(minutes=TIMEOUT_FOTO_ALEATORIA_MINUTOS),
+        motivo=motivo[:255],
+    )
+    db.session.add(bloqueio)
+    db.session.commit()
+    return bloqueio
 
 MAX_ITENS_LISTA = 50
 MAX_TAMANHO_ITEM = 150
@@ -58,6 +86,21 @@ def sistema():
 @login_required
 def identificar():
     """Captura de imagem pela câmera/galeria, análise pela IA e exibição das receitas."""
+    bloqueio_ativo = _obter_bloqueio_ativo(current_user.id)
+    if bloqueio_ativo is not None:
+        return (
+            render_template(
+                "identificar.html",
+                estado="bloqueado",
+                segundos_restantes=bloqueio_ativo.segundos_restantes(),
+                mensagem_bloqueio=(
+                    "Você não pode mandar fotos aleatórias que não tenham nada a ver com comida. "
+                    "Aguarde o fim do tempo de espera de 5 minutos para enviar uma nova foto."
+                ),
+            ),
+            429 if request.method == "POST" else 200,
+        )
+
     if request.method == "GET":
         return render_template("identificar.html", estado="captura")
 
@@ -108,6 +151,23 @@ def identificar():
         )
 
     if not resultado.sucesso:
+        if resultado.tipo_falha == "foto_aleatoria":
+            motivo = (
+                "Não é permitido mandar fotos aleatórias que não tenham nada a ver com comida. "
+                "Você recebeu um timeout de 5 minutos antes de poder enviar outra foto."
+            )
+            bloqueio = _registrar_bloqueio_foto_aleatoria(current_user.id, motivo)
+            return (
+                render_template(
+                    "identificar.html",
+                    estado="bloqueado",
+                    segundos_restantes=bloqueio.segundos_restantes(),
+                    mensagem_bloqueio=motivo,
+                    foto_preview=imagem_processada.preview_data_uri,
+                ),
+                429,
+            )
+
         return render_template(
             "identificar.html",
             estado="erro",

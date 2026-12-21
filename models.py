@@ -140,3 +140,22 @@ class CodigoVerificacao2FA(db.Model):
 
     def __repr__(self) -> str:
         return f"<CodigoVerificacao2FA {self.id} user={self.user_id} usado={self.usado}>"
+
+
+class BloqueioFotoAleatoria(db.Model):
+    """Registra timeout temporário (5 min) quando o usuário envia fotos sem relação com comida."""
+
+    __tablename__ = "bloqueios_foto_aleatoria"
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False, index=True)
+    bloqueado_ate = db.Column(db.DateTime, nullable=False, index=True)
+    motivo = db.Column(db.String(255), nullable=False, default="Envio de foto aleatória sem comida")
+    criado_em = db.Column(db.DateTime, default=datetime.now, nullable=False)
+
+    def segundos_restantes(self) -> int:
+        delta = (self.bloqueado_ate - datetime.now()).total_seconds()
+        return max(0, int(delta))
+
+    def __repr__(self) -> str:
+        return f"<BloqueioFotoAleatoria {self.id} user={self.user_id} ate={self.bloqueado_ate}>"
