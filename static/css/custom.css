@@ -1,0 +1,239 @@
+/* ==========================================================================
+   Geladeira & Cozinha Inteligente — Paleta Pastel Bege, Branco & Vermelho
+   ========================================================================== */
+
+:root {
+    color-scheme: light;
+    --bg-verde-fundo: #123322;
+    --bg-bege: #EFE2CF;
+    --bg-branco: #F3E8D8;
+    --bg-bege-claro: #FAF4EA;
+    --bg-bege-hover: #E8D8C2;
+    --borda-linho: #DFCBB2;
+    --borda-forte: #CDB69A;
+    --vermelho: #CA8A04;
+    --vermelho-hover: #A87003;
+    --vermelho-pastel: #FEF9DC;
+    --vermelho-borda: #F3DE8A;
+    --vermelho-texto: #8A5A00;
+    --salvia-bg: #ECF7F0;
+    --salvia-borda: #BCE3CA;
+    --salvia-texto: #1F6F4A;
+    --pessego-bg: #FFF4E6;
+    --pessego-borda: #F5D3A8;
+    --pessego-texto: #9A4D12;
+    --texto-principal: #261E1B;
+    --texto-secundario: #6E5F57;
+    --texto-suave: #8C7C73;
+}
+
+html {
+    background-color: var(--bg-verde-fundo);
+    overflow-x: clip;
+    -webkit-text-size-adjust: 100%;
+}
+
+body {
+    font-family: "JetBrains Mono", "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    background-color: var(--bg-verde-fundo);
+    background-image:
+        url("/static/img/pattern-comida.svg"),
+        radial-gradient(ellipse 65% 45% at 15% 0%, rgba(45, 118, 79, 0.35), transparent 65%),
+        radial-gradient(ellipse 55% 45% at 88% 100%, rgba(234, 179, 8, 0.14), transparent 65%);
+    background-repeat: repeat, no-repeat, no-repeat;
+    background-size: 280px 280px, 100% 100%, 100% 100%;
+    background-position: 0 0, center top, center bottom;
+    color: var(--texto-principal);
+    min-height: 100vh;
+    min-height: 100dvh;
+    overflow-x: clip;
+}
+
+.font-editorial {
+    font-family: "JetBrains Mono", "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    letter-spacing: -0.03em;
+}
+
+/* Tipografia fluida compatível de 320px a 1440px+ */
+.text-fluid-hero {
+    font-size: clamp(1.85rem, 4.4vw + 0.65rem, 3.25rem);
+    line-height: 1.08;
+}
+
+.text-fluid-title {
+    font-size: clamp(1.5rem, 2.5vw + 0.75rem, 2.35rem);
+    line-height: 1.15;
+}
+
+.text-fluid-section {
+    font-size: clamp(1.25rem, 1.8vw + 0.7rem, 1.75rem);
+    line-height: 1.22;
+}
+
+/* Superfície Hero Bege Pastel */
+.pastel-hero {
+    background:
+        radial-gradient(circle at 88% 12%, rgba(234, 179, 8, 0.14), transparent 46%),
+        radial-gradient(circle at 10% 92%, rgba(212, 180, 140, 0.22), transparent 45%),
+        linear-gradient(145deg, #F6ECDD 0%, #F2E6D3 58%, #EFE0CA 100%);
+    border: 1px solid var(--borda-linho);
+    box-shadow:
+        0 20px 48px -24px rgba(10, 28, 18, 0.45),
+        inset 0 1px 0 rgba(255, 250, 242, 0.75);
+}
+
+/* Cartão Branco Pastel */
+.pastel-card {
+    background-color: var(--bg-branco);
+    border: 1px solid var(--borda-linho);
+    box-shadow: 0 12px 30px -22px rgba(38, 30, 27, 0.14);
+}
+
+/* Cartão Branco Interativo */
+.pastel-card-interactive {
+    background-color: var(--bg-branco);
+    border: 1px solid var(--borda-linho);
+    box-shadow: 0 12px 30px -22px rgba(38, 30, 27, 0.14);
+    transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease, background-color 0.22s ease;
+}
+
+.pastel-card-interactive:hover {
+    transform: translateY(-2px);
+    border-color: var(--vermelho-borda);
+    box-shadow:
+        0 20px 40px -24px rgba(168, 112, 3, 0.22),
+        0 0 0 1px rgba(202, 138, 4, 0.12);
+}
+
+/* Vidro translúcido bege para barras fixas */
+.pastel-glass {
+    background-color: rgba(243, 232, 216, 0.94);
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
+}
+
+/* Sombra refinada nos botões amarelos principais */
+.pastel-red-shadow {
+    box-shadow: 0 10px 24px -10px rgba(202, 138, 4, 0.45);
+}
+
+.pastel-red-shadow:hover {
+    box-shadow: 0 14px 28px -10px rgba(168, 112, 3, 0.55);
+}
+
+/* Safe areas iOS (notch / home indicator) */
+.pb-safe {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.px-safe {
+    padding-left: max(1rem, env(safe-area-inset-left, 0px));
+    padding-right: max(1rem, env(safe-area-inset-right, 0px));
+}
+
+/* Foco acessível por teclado */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+    outline: 2px solid var(--vermelho);
+    outline-offset: 2px;
+}
+
+/* Evita auto-zoom no iOS Safari em campos de formulário */
+input,
+select,
+textarea {
+    font-size: 16px;
+}
+
+/* Scrollbar discreta em bege pastel */
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: var(--bg-bege);
+}
+
+::-webkit-scrollbar-thumb {
+    background: #D6C5B1;
+    border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #BDA890;
+}
+
+/* Animações suaves */
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.animate-fade-in {
+    animation: fadeIn 0.26s ease-out both;
+}
+
+@keyframes slideUp {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.animate-slide-up {
+    animation: slideUp 0.24s ease-out both;
+}
+
+@keyframes loadingBar {
+    0% {
+        width: 16%;
+        margin-left: 0%;
+    }
+    50% {
+        width: 54%;
+        margin-left: 28%;
+    }
+    100% {
+        width: 20%;
+        margin-left: 80%;
+    }
+}
+
+.animate-loading-bar {
+    animation: loadingBar 1.45s ease-in-out infinite;
+}
+
+button,
+a {
+    -webkit-tap-highlight-color: transparent;
+}
+
+/* Respeito total a prefers-reduced-motion */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+
+    .pastel-card-interactive:hover {
+        transform: none;
+    }
+}

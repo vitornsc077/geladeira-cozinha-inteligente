@@ -1,0 +1,209 @@
+{% extends "base.html" %}
+
+{% block title %}Histórico de Receitas — Geladeira & Cozinha Inteligente{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+    <!-- Cabeçalho Pastel sobre Fundo Verde Escuro -->
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-white/15 pb-5">
+        <div>
+            <h1 class="font-editorial text-fluid-title font-bold text-[#FBF7F2] tracking-tight">
+                Histórico de Receitas
+            </h1>
+            <p class="text-xs sm:text-sm text-[#D3E5D9] mt-1.5">
+                {{ receitas|length }} {{ 'receita salva' if receitas|length == 1 else 'receitas salvas' }}.
+            </p>
+        </div>
+        <a
+            href="{{ url_for('cozinha.identificar') }}"
+            class="shrink-0 min-h-[44px] inline-flex items-center justify-center gap-2 text-xs font-bold text-white bg-pastel-red hover:bg-pastel-redHover px-4 py-2.5 rounded-xl pastel-red-shadow transition-all"
+        >
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+            </svg>
+            <span>Nova foto</span>
+        </a>
+    </div>
+
+    {% if receitas %}
+    <!-- Busca rápida no histórico (text-base = 16px para evitar auto-zoom no iOS) -->
+    <div class="relative max-w-md">
+        <svg class="w-5 h-5 text-pastel-dim absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 103.5 10.5a7.5 7.5 0 0013.15 6.15z" />
+        </svg>
+        <input
+            type="search"
+            id="busca-historico"
+            placeholder="Buscar receita ou ingrediente..."
+            class="w-full min-h-[48px] pl-11 pr-4 py-3 rounded-xl border border-pastel-border bg-white text-base text-pastel-ink placeholder-pastel-dim focus:outline-none focus:border-pastel-red focus:ring-2 focus:ring-pastel-red/20 transition-colors"
+        >
+    </div>
+
+    <!-- Grade de Receitas Já Feitas (1 col mobile -> 2 col tablet -> 3 col desktop) -->
+    <div id="lista-historico" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        {% for receita in receitas %}
+        <article
+            class="card-historico pastel-card-interactive rounded-3xl p-5 flex flex-col justify-between gap-4"
+            data-search="{{ (receita.titulo ~ ' ' ~ (receita.ingredientes | join(' '))) | lower }}"
+        >
+            <div class="space-y-3.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    {% if receita.categoria == 'faltam_poucos' %}
+                    <span class="text-[10px] font-bold uppercase tracking-widest px-2.5 py-1 rounded-full bg-pastel-peachBg border border-pastel-peachBorder text-pastel-peachText">
+                        Faltava pouco
+                    </span>
+                    {% else %}
+                    <span class="text-[10px] font-bold uppercase tracking-widest px-2.5 py-1 rounded-full bg-pastel-sageBg border border-pastel-sageBorder text-pastel-sageText">
+                        Completa
+                    </span>
+                    {% endif %}
+                    <span class="text-[11px] font-medium text-pastel-dim">
+                        {{ receita.data_formatada }}
+                    </span>
+                </div>
+
+                <h2 class="font-editorial text-lg sm:text-xl font-bold text-pastel-ink leading-snug">
+                    {{ receita.titulo }}
+                </h2>
+
+                <div class="flex flex-wrap gap-1.5 text-xs font-semibold text-pastel-muted">
+                    <span class="bg-pastel-inset border border-pastel-border px-2.5 py-1 rounded-lg">{{ receita.tempo_preparo }}</span>
+                    <span class="bg-pastel-inset border border-pastel-border px-2.5 py-1 rounded-lg">{{ receita.porcoes }}</span>
+                    <span class="bg-pastel-inset border border-pastel-border px-2.5 py-1 rounded-lg">{{ receita.dificuldade }}</span>
+                </div>
+
+                <div>
+                    <p class="text-[10px] font-bold uppercase tracking-widest text-pastel-dim mb-1.5">Ingredientes</p>
+                    <div class="flex flex-wrap gap-1.5">
+                        {% for ing in receita.ingredientes[:4] %}
+                        <span class="px-2.5 py-1 rounded-lg bg-pastel-inset border border-pastel-border text-xs text-pastel-ink">
+                            {{ ing }}
+                        </span>
+                        {% endfor %}
+                        {% if receita.ingredientes|length > 4 %}
+                        <span class="px-2.5 py-1 rounded-lg bg-pastel-blush border border-pastel-blushBorder text-xs font-bold text-pastel-redText">
+                            +{{ receita.ingredientes|length - 4 }} mais
+                        </span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <div class="pt-3.5 border-t border-pastel-border flex items-center justify-between gap-2">
+                <button
+                    type="button"
+                    data-abrir-receita="{{ receita.id }}"
+                    class="flex-1 min-h-[44px] py-2.5 px-4 rounded-xl bg-pastel-red hover:bg-pastel-redHover active:scale-[0.99] text-white font-bold text-xs flex items-center justify-center gap-2 transition-all"
+                >
+                    <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                    </svg>
+                    <span>Ver modo de preparo</span>
+                </button>
+
+                <form
+                    action="{{ url_for('cozinha.excluir_historico', receita_id=receita.id) }}"
+                    method="POST"
+                    onsubmit="return confirm('Remover esta receita do histórico?');"
+                >
+                    <button
+                        type="submit"
+                        class="min-w-[44px] min-h-[44px] p-2.5 rounded-xl bg-pastel-inset hover:bg-pastel-blush border border-pastel-border hover:border-pastel-blushBorder text-pastel-muted hover:text-pastel-redText flex items-center justify-center transition-colors"
+                        title="Remover do histórico"
+                        aria-label="Remover receita do histórico"
+                    >
+                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                        </svg>
+                    </button>
+                </form>
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+
+    <p id="sem-resultado-busca" class="hidden text-center text-sm text-pastel-dim py-8">
+        Nenhuma receita encontrada.
+    </p>
+
+    <!-- Payload seguro com todas as receitas do histórico para o modal -->
+    <script id="historico-receitas-json" type="application/json">
+        {{ receitas_dados | tojson }}
+    </script>
+
+    <!-- Modal / Bottom-Sheet de Modo de Preparo Completo -->
+    <div
+        id="modal-receita"
+        class="hidden fixed inset-0 z-50 bg-[#261E1B]/45 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="modal-receita-titulo"
+    >
+        <div class="bg-white w-full sm:max-w-xl max-h-[88dvh] rounded-t-3xl sm:rounded-3xl border border-pastel-border shadow-2xl flex flex-col overflow-hidden animate-slide-up pb-safe">
+            <div class="p-5 sm:p-6 border-b border-pastel-border flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                    <p id="modal-receita-data" class="text-[11px] font-bold uppercase tracking-wider text-pastel-redText"></p>
+                    <h3 id="modal-receita-titulo" class="font-editorial text-xl sm:text-2xl font-bold text-pastel-ink mt-1 leading-snug"></h3>
+                </div>
+                <button
+                    type="button"
+                    id="btn-fechar-modal"
+                    class="min-w-[44px] min-h-[44px] p-2 rounded-xl bg-pastel-inset hover:bg-pastel-hover border border-pastel-border text-pastel-muted hover:text-pastel-ink flex items-center justify-center transition-colors shrink-0"
+                    aria-label="Fechar receita"
+                >
+                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <div class="p-5 sm:p-6 overflow-y-auto space-y-5">
+                <div id="modal-receita-meta" class="flex flex-wrap gap-2 text-xs font-semibold text-pastel-muted"></div>
+
+                <div id="modal-receita-faltantes-wrap" class="hidden rounded-2xl bg-pastel-blush border border-pastel-blushBorder p-3.5">
+                    <p class="text-[11px] font-bold uppercase tracking-widest text-pastel-redText mb-2">Itens extras:</p>
+                    <div id="modal-receita-faltantes" class="flex flex-wrap gap-1.5"></div>
+                </div>
+
+                <div>
+                    <h4 class="text-[11px] font-bold uppercase tracking-widest text-pastel-dim mb-2.5">
+                        Ingredientes (toque para riscar)
+                    </h4>
+                    <ul id="modal-receita-ingredientes" class="space-y-2 text-xs sm:text-sm text-pastel-ink"></ul>
+                </div>
+
+                <div>
+                    <h4 class="text-[11px] font-bold uppercase tracking-widest text-pastel-dim mb-2.5">
+                        Modo de preparo
+                    </h4>
+                    <ol id="modal-receita-passos" class="space-y-3 text-xs sm:text-sm text-pastel-ink"></ol>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% else %}
+    <!-- Estado vazio -->
+    <section class="max-w-xl mx-auto pastel-card rounded-3xl p-8 sm:p-10 text-center space-y-5">
+        <div class="w-16 h-16 mx-auto rounded-2xl bg-pastel-blush text-pastel-red border border-pastel-blushBorder flex items-center justify-center">
+            <svg class="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+            </svg>
+        </div>
+        <div class="max-w-sm mx-auto">
+            <h2 class="font-editorial text-xl sm:text-2xl font-bold text-pastel-ink">Nenhuma receita por aqui ainda</h2>
+            <p class="text-xs sm:text-sm text-pastel-muted mt-2 leading-relaxed">
+                Fotografe seus ingredientes e toque em <strong class="text-pastel-ink">"Marcar como feita"</strong> para guardar suas receitas.
+            </p>
+        </div>
+        <a
+            href="{{ url_for('cozinha.identificar') }}"
+            class="min-h-[48px] inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-pastel-red hover:bg-pastel-redHover text-white font-bold text-sm pastel-red-shadow transition-all"
+        >
+            <span>Fotografar ingredientes</span>
+        </a>
+    </section>
+    {% endif %}
+</div>
+{% endblock %}

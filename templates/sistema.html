@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+
+{% block title %}Início — Geladeira & Cozinha Inteligente{% endblock %}
+
+{% block content %}
+<div class="space-y-7 sm:space-y-8">
+
+    <!-- Hero Pastel -->
+    <section class="pastel-hero rounded-3xl overflow-hidden">
+        <div class="grid grid-cols-1 lg:grid-cols-12 items-stretch">
+            <div class="lg:col-span-7 p-6 sm:p-8 lg:p-10 flex flex-col justify-between gap-6">
+                <div class="space-y-3">
+                    <h1 class="font-editorial text-fluid-hero font-bold tracking-tight text-pastel-ink capitalize">
+                        Olá, {{ current_user.primeiro_nome }}!
+                    </h1>
+                    <p class="text-pastel-muted text-sm sm:text-base leading-relaxed max-w-lg">
+                        O que vamos cozinhar hoje?
+                    </p>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-3 pt-1">
+                    <a
+                        href="{{ url_for('cozinha.identificar') }}"
+                        class="min-h-[48px] inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-xl bg-pastel-red hover:bg-pastel-redHover active:scale-[0.99] text-white font-bold text-sm pastel-red-shadow transition-all"
+                    >
+                        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h2l1.5-2h7L17 7h2a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                            <circle cx="12" cy="13" r="3" />
+                        </svg>
+                        <span>Fotografar ingredientes</span>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Resumo Lateral em Bege Claro -->
+            <div class="lg:col-span-5 p-6 sm:p-8 lg:p-10 bg-pastel-inset/90 border-t lg:border-t-0 lg:border-l border-pastel-border flex flex-col justify-between gap-4">
+                <div class="rounded-2xl bg-white border border-pastel-border p-4 flex items-center justify-between gap-3">
+                    <p class="text-xs font-semibold text-pastel-muted">Receitas feitas</p>
+                    <p class="text-2xl font-extrabold text-pastel-ink">{{ total_receitas }}</p>
+                </div>
+
+                {% if ultima_receita %}
+                <div class="rounded-2xl bg-white border border-pastel-border p-4">
+                    <p class="text-[10px] font-bold uppercase tracking-widest text-pastel-sageText">Última receita</p>
+                    <p class="text-sm font-bold text-pastel-ink truncate mt-1">{{ ultima_receita.titulo }}</p>
+                    <p class="text-[11px] text-pastel-dim mt-0.5">{{ ultima_receita.data_formatada }}</p>
+                </div>
+                {% else %}
+                <div class="rounded-2xl bg-white/80 border border-dashed border-pastel-borderStrong p-4 text-xs text-pastel-muted leading-relaxed">
+                    <p>Tire uma foto dos seus ingredientes para salvar sua primeira receita.</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </section>
+
+    <!-- As Duas Funções Principais do Sistema -->
+    <section aria-label="Funções principais" class="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6">
+
+        <!-- Função 1: Identificar os itens -->
+        <a
+            href="{{ url_for('cozinha.identificar') }}"
+            class="group pastel-card-interactive rounded-3xl p-6 sm:p-8 flex flex-col justify-between relative overflow-hidden"
+        >
+            <div class="absolute -right-10 -top-10 w-40 h-40 rounded-full bg-pastel-blush/80 blur-2xl group-hover:bg-pastel-blush transition-colors pointer-events-none"></div>
+
+            <div class="relative">
+                <div class="flex items-center justify-between gap-3 mb-5">
+                    <div class="w-[52px] h-[52px] rounded-2xl bg-pastel-blush border border-pastel-blushBorder text-pastel-red flex items-center justify-center group-hover:bg-pastel-red group-hover:border-pastel-red group-hover:text-white transition-colors">
+                        <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h2l1.5-2h7L17 7h2a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                            <circle cx="12" cy="13" r="3.5" />
+                        </svg>
+                    </div>
+                </div>
+
+                <h2 class="font-editorial text-xl sm:text-2xl font-bold text-pastel-ink leading-snug">
+                    Identificar os itens que você tem
+                </h2>
+                <p class="mt-2.5 text-sm text-pastel-muted leading-relaxed">
+                    Tire uma foto da geladeira e veja o que dá para preparar agora.
+                </p>
+            </div>
+
+            <div class="relative mt-7 pt-4 border-t border-pastel-border flex items-center justify-between text-xs sm:text-sm font-bold text-pastel-redText group-hover:text-pastel-red transition-colors">
+                <span>Abrir câmera</span>
+                <span class="w-9 h-9 rounded-xl bg-pastel-inset border border-pastel-border group-hover:bg-pastel-red group-hover:border-pastel-red group-hover:text-white flex items-center justify-center transition-all">
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+                    </svg>
+                </span>
+            </div>
+        </a>
+
+        <!-- Função 2: Histórico de receitas -->
+        <a
+            href="{{ url_for('cozinha.historico') }}"
+            class="group pastel-card-interactive rounded-3xl p-6 sm:p-8 flex flex-col justify-between relative overflow-hidden"
+        >
+            <div class="absolute -right-10 -top-10 w-40 h-40 rounded-full bg-pastel-peachBg/90 blur-2xl group-hover:bg-pastel-peachBg transition-colors pointer-events-none"></div>
+
+            <div class="relative">
+                <div class="flex items-center justify-between gap-3 mb-5">
+                    <div class="w-[52px] h-[52px] rounded-2xl bg-pastel-sageBg border border-pastel-sageBorder text-pastel-sageText flex items-center justify-center group-hover:bg-pastel-sageText group-hover:border-pastel-sageText group-hover:text-white transition-colors">
+                        <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                        </svg>
+                    </div>
+                </div>
+
+                <h2 class="font-editorial text-xl sm:text-2xl font-bold text-pastel-ink leading-snug">
+                    Receitas que você já fez
+                </h2>
+                <p class="mt-2.5 text-sm text-pastel-muted leading-relaxed">
+                    Reabra seus pratos salvos e siga o passo a passo quando quiser.
+                </p>
+            </div>
+
+            <div class="relative mt-7 pt-4 border-t border-pastel-border flex items-center justify-between text-xs sm:text-sm font-bold text-pastel-sageText group-hover:text-pastel-sageHover transition-colors">
+                <span>Ver histórico ({{ total_receitas }})</span>
+                <span class="w-9 h-9 rounded-xl bg-pastel-inset border border-pastel-border group-hover:bg-pastel-sageText group-hover:border-pastel-sageText group-hover:text-white flex items-center justify-center transition-all">
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+                    </svg>
+                </span>
+            </div>
+        </a>
+    </section>
+</div>
+{% endblock %}

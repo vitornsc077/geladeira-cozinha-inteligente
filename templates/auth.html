@@ -1,0 +1,212 @@
+{% extends "base.html" %}
+
+{% block title %}Entrar ou Criar Conta — Geladeira & Cozinha Inteligente{% endblock %}
+
+{% block content %}
+<div class="min-h-[82dvh] flex items-center justify-center py-2 sm:py-4">
+    <div class="w-full grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-10 items-center">
+
+        <!-- Painel Editorial Pastel Esquerdo -->
+        <section class="lg:col-span-7 space-y-6">
+            <div class="space-y-3.5">
+                <h1 class="font-editorial text-fluid-hero font-bold text-[#FBF7F2] tracking-tight">
+                    Geladeira &amp; Cozinha <span class="text-[#FDE047]">Inteligente</span>
+                </h1>
+                <p class="text-sm sm:text-base text-[#D3E5D9] leading-relaxed max-w-xl">
+                    Fotografe o que tem em casa e descubra o que cozinhar agora.
+                </p>
+            </div>
+
+            <!-- Painel Minimalista de Passos -->
+            <div class="pastel-hero rounded-3xl p-5 sm:p-6 hidden sm:block">
+                <div class="grid grid-cols-3 gap-3 text-xs">
+                    <div class="rounded-2xl bg-white/90 border border-pastel-border p-4 space-y-1.5">
+                        <span class="text-pastel-red font-extrabold">01.</span>
+                        <p class="font-bold text-pastel-ink">Tire uma foto</p>
+                        <p class="text-pastel-muted leading-relaxed">Da geladeira ou bancada.</p>
+                    </div>
+                    <div class="rounded-2xl bg-white/90 border border-pastel-border p-4 space-y-1.5">
+                        <span class="text-pastel-sageText font-extrabold">02.</span>
+                        <p class="font-bold text-pastel-ink">Veja receitas</p>
+                        <p class="text-pastel-muted leading-relaxed">Com o que você já tem.</p>
+                    </div>
+                    <div class="rounded-2xl bg-white/90 border border-pastel-border p-4 space-y-1.5">
+                        <span class="text-pastel-peachText font-extrabold">03.</span>
+                        <p class="font-bold text-pastel-ink">Salve</p>
+                        <p class="text-pastel-muted leading-relaxed">No seu histórico pessoal.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Cartão de Autenticação Branco & Pastel -->
+        <section class="lg:col-span-5">
+            <div class="pastel-card rounded-3xl p-5 sm:p-8">
+                <div class="mb-6">
+                    <div class="grid grid-cols-2 gap-1.5 p-1.5 bg-pastel-inset rounded-2xl border border-pastel-border" role="tablist">
+                        <button
+                            type="button"
+                            id="tab-btn-login"
+                            data-auth-tab="login"
+                            role="tab"
+                            aria-selected="{{ 'true' if aba_ativa == 'login' else 'false' }}"
+                            class="min-h-[44px] py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition-all {% if aba_ativa == 'login' %}bg-pastel-red text-white shadow-sm{% else %}text-pastel-muted hover:text-pastel-ink{% endif %}"
+                        >
+                            Já tenho conta
+                        </button>
+                        <button
+                            type="button"
+                            id="tab-btn-cadastro"
+                            data-auth-tab="cadastro"
+                            role="tab"
+                            aria-selected="{{ 'true' if aba_ativa == 'cadastro' else 'false' }}"
+                            class="min-h-[44px] py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition-all {% if aba_ativa == 'cadastro' %}bg-pastel-red text-white shadow-sm{% else %}text-pastel-muted hover:text-pastel-ink{% endif %}"
+                        >
+                            Não tenho conta
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Formulário: LOGIN -->
+                <div id="painel-login" class="{% if aba_ativa != 'login' %}hidden{% endif %}">
+                    <form action="{{ url_for('auth.login') }}" method="POST" class="space-y-4">
+                        <div>
+                            <label for="login-email" class="block text-[11px] font-bold uppercase tracking-wider text-pastel-muted mb-1.5">E-mail</label>
+                            <input
+                                type="email"
+                                id="login-email"
+                                name="email"
+                                value="{{ email_login or '' }}"
+                                required
+                                autocomplete="email"
+                                placeholder="voce@exemplo.com"
+                                class="w-full min-h-[48px] px-4 py-3 rounded-xl border border-pastel-border bg-pastel-inset text-pastel-ink placeholder-pastel-dim focus:bg-white focus:border-pastel-red focus:ring-2 focus:ring-pastel-red/20 focus:outline-none text-base transition-colors"
+                            >
+                        </div>
+
+                        <div>
+                            <label for="login-senha" class="block text-[11px] font-bold uppercase tracking-wider text-pastel-muted mb-1.5">Senha</label>
+                            <div class="relative">
+                                <input
+                                    type="password"
+                                    id="login-senha"
+                                    name="senha"
+                                    required
+                                    autocomplete="current-password"
+                                    placeholder="Sua senha"
+                                    class="w-full min-h-[48px] px-4 py-3 pr-12 rounded-xl border border-pastel-border bg-pastel-inset text-pastel-ink placeholder-pastel-dim focus:bg-white focus:border-pastel-red focus:ring-2 focus:ring-pastel-red/20 focus:outline-none text-base transition-colors"
+                                >
+                                <button
+                                    type="button"
+                                    data-toggle-password="login-senha"
+                                    class="absolute inset-y-0 right-0 min-w-[44px] px-3 text-pastel-dim hover:text-pastel-red flex items-center justify-center transition-colors"
+                                    aria-label="Mostrar ou ocultar senha"
+                                >
+                                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+
+                        <label class="flex items-center gap-2.5 min-h-[36px] text-xs sm:text-sm text-pastel-muted select-none cursor-pointer">
+                            <input type="checkbox" name="lembrar" value="1" checked class="w-4 h-4 rounded border-pastel-borderStrong bg-pastel-inset accent-[#C93B3B]">
+                            <span>Continuar conectado</span>
+                        </label>
+
+                        <button
+                            type="submit"
+                            class="w-full min-h-[48px] py-3.5 px-5 rounded-xl bg-pastel-red hover:bg-pastel-redHover active:scale-[0.99] text-white font-bold text-sm sm:text-base pastel-red-shadow transition-all"
+                        >
+                            Entrar
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Formulário: CADASTRO -->
+                <div id="painel-cadastro" class="{% if aba_ativa != 'cadastro' %}hidden{% endif %}">
+                    <form action="{{ url_for('auth.cadastro') }}" method="POST" class="space-y-4">
+                        <div>
+                            <label for="cadastro-nome" class="block text-[11px] font-bold uppercase tracking-wider text-pastel-muted mb-1.5">Nome</label>
+                            <input
+                                type="text"
+                                id="cadastro-nome"
+                                name="nome"
+                                value="{{ nome_cadastro or '' }}"
+                                required
+                                minlength="2"
+                                autocomplete="name"
+                                placeholder="Ex: Maria Silva"
+                                class="w-full min-h-[48px] px-4 py-3 rounded-xl border border-pastel-border bg-pastel-inset text-pastel-ink placeholder-pastel-dim focus:bg-white focus:border-pastel-red focus:ring-2 focus:ring-pastel-red/20 focus:outline-none text-base transition-colors"
+                            >
+                        </div>
+
+                        <div>
+                            <label for="cadastro-email" class="block text-[11px] font-bold uppercase tracking-wider text-pastel-muted mb-1.5">E-mail</label>
+                            <input
+                                type="email"
+                                id="cadastro-email"
+                                name="email"
+                                value="{{ email_cadastro or '' }}"
+                                required
+                                autocomplete="email"
+                                placeholder="voce@exemplo.com"
+                                class="w-full min-h-[48px] px-4 py-3 rounded-xl border border-pastel-border bg-pastel-inset text-pastel-ink placeholder-pastel-dim focus:bg-white focus:border-pastel-red focus:ring-2 focus:ring-pastel-red/20 focus:outline-none text-base transition-colors"
+                            >
+                        </div>
+
+                        <div>
+                            <label for="cadastro-senha" class="block text-[11px] font-bold uppercase tracking-wider text-pastel-muted mb-1.5">Senha</label>
+                            <div class="relative">
+                                <input
+                                    type="password"
+                                    id="cadastro-senha"
+                                    name="senha"
+                                    required
+                                    minlength="6"
+                                    autocomplete="new-password"
+                                    placeholder="Pelo menos 6 caracteres"
+                                    class="w-full min-h-[48px] px-4 py-3 pr-12 rounded-xl border border-pastel-border bg-pastel-inset text-pastel-ink placeholder-pastel-dim focus:bg-white focus:border-pastel-red focus:ring-2 focus:ring-pastel-red/20 focus:outline-none text-base transition-colors"
+                                >
+                                <button
+                                    type="button"
+                                    data-toggle-password="cadastro-senha"
+                                    class="absolute inset-y-0 right-0 min-w-[44px] px-3 text-pastel-dim hover:text-pastel-red flex items-center justify-center transition-colors"
+                                    aria-label="Mostrar ou ocultar senha"
+                                >
+                                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label for="cadastro-confirmar-senha" class="block text-[11px] font-bold uppercase tracking-wider text-pastel-muted mb-1.5">Confirmar senha</label>
+                            <input
+                                type="password"
+                                id="cadastro-confirmar-senha"
+                                name="confirmar_senha"
+                                required
+                                minlength="6"
+                                autocomplete="new-password"
+                                placeholder="Repita a senha"
+                                class="w-full min-h-[48px] px-4 py-3 rounded-xl border border-pastel-border bg-pastel-inset text-pastel-ink placeholder-pastel-dim focus:bg-white focus:border-pastel-red focus:ring-2 focus:ring-pastel-red/20 focus:outline-none text-base transition-colors"
+                            >
+                        </div>
+
+                        <button
+                            type="submit"
+                            class="w-full min-h-[48px] py-3.5 px-5 rounded-xl bg-pastel-red hover:bg-pastel-redHover active:scale-[0.99] text-white font-bold text-sm sm:text-base pastel-red-shadow transition-all"
+                        >
+                            Criar conta
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </section>
+    </div>
+</div>
+{% endblock %}

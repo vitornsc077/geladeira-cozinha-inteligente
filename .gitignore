@@ -1,0 +1,19 @@
+# Ambiente virtual e cache Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Segredos, Vercel e banco de dados local
+.env
+.vercel
+instance/
+*.db
+*.sqlite3
+
+# IDE / Sistema
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

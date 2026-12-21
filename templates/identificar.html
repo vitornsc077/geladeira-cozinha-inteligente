@@ -1,0 +1,533 @@
+{% extends "base.html" %}
+
+{% block title %}Identificar Ingredientes — Geladeira & Cozinha Inteligente{% endblock %}
+
+{% block content %}
+<div class="space-y-7">
+
+    <!-- Cabeçalho sobre Fundo Verde Escuro -->
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-white/15 pb-5">
+        <div>
+            <h1 class="font-editorial text-fluid-title font-bold text-[#FBF7F2] tracking-tight">
+                Identificar Ingredientes
+            </h1>
+            <p class="text-xs sm:text-sm text-[#D3E5D9] mt-1.5">
+                Tire uma foto do que você tem para ver ideias de receitas.
+            </p>
+        </div>
+        {% if estado != 'captura' %}
+        <a
+            href="{{ url_for('cozinha.identificar') }}"
+            class="shrink-0 min-h-[44px] inline-flex items-center justify-center gap-2 text-xs font-bold text-white bg-pastel-red hover:bg-pastel-redHover px-4 py-2.5 rounded-xl pastel-red-shadow transition-all"
+        >
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h2l1.5-2h7L17 7h2a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+            </svg>
+            <span>Nova foto</span>
+        </a>
+        {% endif %}
+    </div>
+
+    {% if estado == 'captura' %}
+    <!-- ========================================================= -->
+    <!-- ESTADO 1: CAPTURA PELA CÂMERA DO CELULAR / GALERIA        -->
+    <!-- ========================================================= -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <form
+            id="form-identificar"
+            action="{{ url_for('cozinha.identificar') }}"
+            method="POST"
+            enctype="multipart/form-data"
+            class="lg:col-span-7 space-y-4"
+        >
+            <!-- Inputs reais de captura: câmera traseira (principal) e galeria (secundária) -->
+            <input type="file" id="input-camera" accept="image/*" capture="environment" class="sr-only">
+            <input type="file" id="input-galeria" accept="image/*" class="sr-only">
+
+            <!-- Área Inicial de Escolha da Foto -->
+            <section id="area-captura" class="pastel-card rounded-3xl p-6 sm:p-9 text-center space-y-6">
+                <div class="w-20 h-20 mx-auto rounded-2xl bg-pastel-blush text-pastel-red border border-pastel-blushBorder flex items-center justify-center">
+                    <svg class="w-9 h-9" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h2l1.5-2h7L17 7h2a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                        <circle cx="12" cy="13" r="3.5" />
+                    </svg>
+                </div>
+
+                <div class="max-w-md mx-auto">
+                    <h2 class="font-editorial text-xl sm:text-2xl font-bold text-pastel-ink">Mostre seus ingredientes</h2>
+                    <p class="text-xs sm:text-sm text-pastel-muted mt-2 leading-relaxed">
+                        Use a câmera ou escolha uma foto da galeria.
+                    </p>
+                </div>
+
+                <div class="space-y-3 max-w-sm mx-auto">
+                    <!-- Botão Principal: Câmera Traseira -->
+                    <button
+                        type="button"
+                        id="btn-abrir-camera"
+                        class="w-full min-h-[52px] py-3.5 px-5 rounded-xl bg-pastel-red hover:bg-pastel-redHover active:scale-[0.99] text-white font-bold text-sm sm:text-base pastel-red-shadow flex items-center justify-center gap-2.5 transition-all"
+                    >
+                        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h2l1.5-2h7L17 7h2a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                            <circle cx="12" cy="13" r="3" />
+                        </svg>
+                        <span>Tirar foto</span>
+                    </button>
+
+                    <!-- Opção Secundária: Galeria -->
+                    <button
+                        type="button"
+                        id="btn-abrir-galeria"
+                        class="w-full min-h-[48px] py-3.5 px-5 rounded-xl bg-pastel-inset hover:bg-pastel-hover border border-pastel-border hover:border-pastel-borderStrong active:scale-[0.99] text-pastel-ink font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all"
+                    >
+                        <svg class="w-5 h-5 text-pastel-red" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                        </svg>
+                        <span>Escolher da galeria</span>
+                    </button>
+                </div>
+            </section>
+
+            <!-- Área de Preview da Foto antes de Enviar -->
+            <section id="area-preview" class="hidden pastel-card rounded-3xl p-5 sm:p-6 space-y-4 animate-fade-in">
+                <div class="flex items-center justify-between gap-3">
+                    <div class="min-w-0">
+                        <h2 class="font-editorial text-base sm:text-lg font-bold text-pastel-ink">Sua foto</h2>
+                        <p id="preview-meta" class="text-xs text-pastel-muted truncate">Os ingredientes estão visíveis?</p>
+                    </div>
+                    <button
+                        type="button"
+                        id="btn-trocar-foto"
+                        class="min-h-[40px] shrink-0 text-xs font-bold text-pastel-muted hover:text-pastel-ink bg-pastel-inset hover:bg-pastel-hover border border-pastel-border px-3.5 py-2 rounded-xl transition-colors"
+                    >
+                        Trocar foto
+                    </button>
+                </div>
+
+                <div class="relative rounded-2xl overflow-hidden bg-pastel-inset border border-pastel-border max-h-[420px] flex items-center justify-center">
+                    <img id="img-preview" src="" alt="Prévia dos ingredientes fotografados" class="w-full max-h-[420px] object-contain">
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                    <button
+                        type="button"
+                        id="btn-tirar-outra"
+                        class="min-h-[48px] py-3 px-4 rounded-xl bg-pastel-inset hover:bg-pastel-hover border border-pastel-border text-pastel-ink font-bold text-sm transition-colors"
+                    >
+                        Tirar outra
+                    </button>
+                    <button
+                        type="submit"
+                        id="btn-enviar-analise"
+                        class="min-h-[48px] py-3 px-5 rounded-xl bg-pastel-red hover:bg-pastel-redHover active:scale-[0.99] text-white font-bold text-sm sm:text-base pastel-red-shadow flex items-center justify-center gap-2 transition-all"
+                    >
+                        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                        </svg>
+                        <span>Ver receitas</span>
+                    </button>
+                </div>
+            </section>
+        </form>
+
+        <!-- Painel Lateral de Dicas -->
+        <aside class="lg:col-span-5 space-y-4">
+            <div class="pastel-hero rounded-3xl p-6 space-y-4">
+                <h3 class="font-editorial text-lg sm:text-xl font-bold text-pastel-ink leading-snug">
+                    Dicas rápidas
+                </h3>
+                <ul class="space-y-3 text-xs sm:text-sm text-pastel-muted">
+                    <li class="flex items-start gap-2.5">
+                        <span class="w-5 h-5 rounded-md bg-pastel-sageBg border border-pastel-sageBorder text-pastel-sageText text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">✓</span>
+                        <span class="leading-relaxed">Fotografe em um lugar bem iluminado.</span>
+                    </li>
+                    <li class="flex items-start gap-2.5">
+                        <span class="w-5 h-5 rounded-md bg-pastel-sageBg border border-pastel-sageBorder text-pastel-sageText text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">✓</span>
+                        <span class="leading-relaxed">Deixe os ingredientes e rótulos visíveis.</span>
+                    </li>
+                    <li class="flex items-start gap-2.5">
+                        <span class="w-5 h-5 rounded-md bg-pastel-sageBg border border-pastel-sageBorder text-pastel-sageText text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">✓</span>
+                        <span class="leading-relaxed">Evite fotos tremidas.</span>
+                    </li>
+                </ul>
+            </div>
+        </aside>
+    </div>
+
+    <!-- Overlay Visual de Carregamento -->
+    <div
+        id="loading-overlay"
+        class="hidden fixed inset-0 z-50 bg-[#261E1B]/45 backdrop-blur-sm flex items-center justify-center p-5"
+        role="status"
+        aria-live="polite"
+    >
+        <div class="pastel-card rounded-3xl max-w-sm w-full p-6 text-center shadow-2xl space-y-5 animate-fade-in">
+            <div class="relative w-16 h-16 mx-auto">
+                <div class="absolute inset-0 rounded-full border-4 border-pastel-blush"></div>
+                <div class="absolute inset-0 rounded-full border-4 border-pastel-red border-t-transparent animate-spin"></div>
+                <div class="absolute inset-0 flex items-center justify-center text-pastel-redText font-extrabold text-xs" id="loading-timer">
+                    0s
+                </div>
+            </div>
+
+            <div>
+                <h3 class="font-editorial text-lg sm:text-xl font-bold text-pastel-ink">Olhando sua foto...</h3>
+                <p id="loading-status-text" class="text-xs text-pastel-muted mt-1">
+                    Só alguns segundos.
+                </p>
+            </div>
+
+            <!-- Stepper real de etapas -->
+            <ol class="text-left space-y-2.5 bg-pastel-inset rounded-2xl p-3.5 text-xs border border-pastel-border" id="loading-steps">
+                <li data-step="1" class="flex items-center gap-2.5 font-semibold text-pastel-redText">
+                    <span class="step-dot w-5 h-5 rounded-full bg-pastel-red text-white flex items-center justify-center text-[10px] shrink-0">1</span>
+                    <span>Preparando a foto</span>
+                </li>
+                <li data-step="2" class="flex items-center gap-2.5 font-medium text-pastel-dim">
+                    <span class="step-dot w-5 h-5 rounded-full bg-white border border-pastel-border text-pastel-dim flex items-center justify-center text-[10px] shrink-0">2</span>
+                    <span>Reconhecendo ingredientes</span>
+                </li>
+                <li data-step="3" class="flex items-center gap-2.5 font-medium text-pastel-dim">
+                    <span class="step-dot w-5 h-5 rounded-full bg-white border border-pastel-border text-pastel-dim flex items-center justify-center text-[10px] shrink-0">3</span>
+                    <span>Escolhendo as receitas</span>
+                </li>
+            </ol>
+
+            <div class="w-full h-1.5 bg-pastel-inset rounded-full overflow-hidden border border-pastel-border">
+                <div class="h-full bg-pastel-red rounded-full animate-loading-bar"></div>
+            </div>
+
+            <button
+                type="button"
+                id="btn-cancelar-analise"
+                class="w-full min-h-[44px] py-2.5 px-4 rounded-xl bg-pastel-inset hover:bg-pastel-hover border border-pastel-border text-pastel-muted hover:text-pastel-ink font-bold text-xs transition-colors"
+            >
+                Cancelar
+            </button>
+        </div>
+    </div>
+
+    {% elif estado == 'erro' %}
+    <!-- ========================================================= -->
+    <!-- ESTADO 2: FLUXO "DEU ERRADO"                              -->
+    <!-- ========================================================= -->
+    <section class="max-w-2xl mx-auto pastel-card rounded-3xl border-2 border-pastel-blushBorder p-6 sm:p-8 text-center space-y-5 animate-fade-in">
+        <div class="w-16 h-16 mx-auto rounded-2xl bg-pastel-blush border border-pastel-blushBorder text-pastel-red flex items-center justify-center">
+            <svg class="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M5.07 19h13.86c1.54 0 2.5-1.67 1.73-3L13.73 4c-.77-1.33-2.69-1.33-3.46 0L3.34 16c-.77 1.33.19 3 1.73 3z" />
+            </svg>
+        </div>
+
+        <div class="space-y-2 max-w-md mx-auto">
+            <span class="inline-block text-[11px] font-bold uppercase tracking-widest px-3 py-1 rounded-full bg-pastel-blush border border-pastel-blushBorder text-pastel-redText">
+                {% if tipo_falha == 'leitura_imagem' %}
+                    Falha na leitura da imagem
+                {% elif tipo_falha == 'falta_insumos' %}
+                    Faltam insumos mínimos
+                {% else %}
+                    Não foi possível analisar
+                {% endif %}
+            </span>
+            <h2 class="font-editorial text-xl sm:text-2xl font-bold text-pastel-ink">
+                Não deu para montar receitas
+            </h2>
+            <p class="text-xs sm:text-sm text-pastel-muted leading-relaxed">
+                {{ mensagem_erro }}
+            </p>
+        </div>
+
+        {% if foto_preview %}
+        <div class="max-w-xs mx-auto rounded-2xl overflow-hidden border border-pastel-border bg-pastel-inset">
+            <img src="{{ foto_preview }}" alt="Foto enviada" class="w-full max-h-48 object-cover opacity-90">
+        </div>
+        {% endif %}
+
+        {% if itens_identificados %}
+        <div class="bg-pastel-inset rounded-2xl p-4 max-w-md mx-auto text-left border border-pastel-border">
+            <p class="text-[11px] font-bold text-pastel-dim uppercase tracking-wider mb-2">Encontramos só isso:</p>
+            <div class="flex flex-wrap gap-1.5">
+                {% for item in itens_identificados %}
+                <span class="px-2.5 py-1 rounded-lg bg-white border border-pastel-border text-xs font-semibold text-pastel-ink">
+                    {{ item }}
+                </span>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        <div class="bg-pastel-peachBg border border-pastel-peachBorder rounded-2xl p-4 max-w-md mx-auto text-left text-xs text-pastel-peachText space-y-1.5">
+            <p class="font-bold">Tente assim:</p>
+            <ul class="list-disc list-inside space-y-1">
+                <li>Aproxime a câmera em um local iluminado.</li>
+                <li>Mostre pelo menos 2 ou 3 ingredientes.</li>
+                <li>Evite fotos tremidas ou rótulos de costas.</li>
+            </ul>
+        </div>
+
+        <div class="pt-1">
+            <a
+                href="{{ url_for('cozinha.identificar') }}"
+                class="min-h-[48px] inline-flex items-center justify-center gap-2 w-full sm:w-auto px-8 py-3.5 rounded-xl bg-pastel-red hover:bg-pastel-redHover active:scale-[0.99] text-white font-bold text-sm sm:text-base pastel-red-shadow transition-all"
+            >
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+                <span>Tentar Novamente</span>
+            </a>
+        </div>
+    </section>
+
+    {% elif estado == 'sucesso' %}
+    <!-- ========================================================= -->
+    <!-- ESTADO 3: FLUXO "DEU CERTO"                               -->
+    <!-- ========================================================= -->
+
+    <!-- 1. Lista de Itens Identificados pela IA -->
+    <section class="pastel-card rounded-3xl p-5 sm:p-6 animate-fade-in">
+        <div class="flex flex-col sm:flex-row gap-5 items-start">
+            {% if foto_preview %}
+            <img
+                src="{{ foto_preview }}"
+                alt="Ingredientes fotografados"
+                class="w-full sm:w-32 h-44 sm:h-32 rounded-2xl object-cover border border-pastel-border shrink-0"
+            >
+            {% endif %}
+            <div class="flex-1 min-w-0">
+                <div class="flex items-center gap-2 mb-3">
+                    <span class="w-2.5 h-2.5 rounded-full bg-pastel-red"></span>
+                    <h2 class="text-xs font-bold uppercase tracking-widest text-pastel-redText">
+                        O que encontramos ({{ resultado.itens_identificados|length }})
+                    </h2>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    {% for item in resultado.itens_identificados %}
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-pastel-inset border border-pastel-border text-pastel-ink text-xs font-semibold">
+                        <svg class="w-3.5 h-3.5 text-pastel-sageText" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                        </svg>
+                        {{ item }}
+                    </span>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 2. NO TOPO: RECEITAS POSSÍVEIS (Verde-Sálvia Pastel) -->
+    <section class="space-y-4" aria-labelledby="titulo-receitas-possiveis">
+        <div class="flex items-center justify-between gap-3">
+            <div>
+                <h2 id="titulo-receitas-possiveis" class="font-editorial text-fluid-section font-bold text-[#FBF7F2] flex items-center gap-2.5">
+                    <span class="w-9 h-9 rounded-xl bg-pastel-sageBg border border-pastel-sageBorder text-pastel-sageText flex items-center justify-center text-sm shrink-0">✓</span>
+                    <span>Receitas Possíveis</span>
+                </h2>
+                <p class="text-xs sm:text-sm text-[#D3E5D9] mt-1">
+                    Dá para fazer agora com o que você tem.
+                </p>
+            </div>
+            <span class="shrink-0 text-xs font-bold px-3 py-1.5 rounded-full bg-pastel-sageBg border border-pastel-sageBorder text-pastel-sageText">
+                {{ resultado.receitas_possiveis|length }} {{ 'opção' if resultado.receitas_possiveis|length == 1 else 'opções' }}
+            </span>
+        </div>
+
+        {% if resultado.receitas_possiveis %}
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            {% for receita in resultado.receitas_possiveis %}
+            {% set receita_key = 'possivel-' ~ loop.index0 %}
+            <article class="pastel-card rounded-3xl overflow-hidden flex flex-col border-t-2 border-t-pastel-sageText/70">
+                <div class="p-5 sm:p-6 flex-1 flex flex-col justify-between gap-5">
+                    <div class="space-y-4">
+                        <div>
+                            <h3 class="font-editorial text-lg sm:text-xl font-bold text-pastel-ink leading-snug">{{ receita.titulo }}</h3>
+                        </div>
+
+                        <div class="flex flex-wrap gap-2 text-xs font-semibold text-pastel-muted">
+                            <span class="inline-flex items-center gap-1.5 bg-pastel-inset border border-pastel-border px-3 py-1.5 rounded-lg">
+                                <svg class="w-3.5 h-3.5 text-pastel-sageText" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                </svg>
+                                {{ receita.tempo_preparo }}
+                            </span>
+                            <span class="bg-pastel-inset border border-pastel-border px-3 py-1.5 rounded-lg">{{ receita.porcoes }}</span>
+                            <span class="bg-pastel-inset border border-pastel-border px-3 py-1.5 rounded-lg">{{ receita.dificuldade }}</span>
+                        </div>
+
+                        <div>
+                            <h4 class="text-[11px] font-bold uppercase tracking-widest text-pastel-dim mb-2">Ingredientes</h4>
+                            <ul class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs sm:text-sm text-pastel-ink">
+                                {% for ing in receita.ingredientes %}
+                                <li class="flex items-start gap-2">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-pastel-sageText mt-2 shrink-0"></span>
+                                    <span>{{ ing }}</span>
+                                </li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+
+                        <div>
+                            <h4 class="text-[11px] font-bold uppercase tracking-widest text-pastel-dim mb-2">Modo de Preparo</h4>
+                            <ol class="space-y-2.5 text-xs sm:text-sm text-pastel-ink">
+                                {% for passo in receita.modo_preparo %}
+                                <li class="flex items-start gap-2.5">
+                                    <span class="w-6 h-6 rounded-lg bg-pastel-sageBg border border-pastel-sageBorder text-pastel-sageText font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">
+                                        {{ loop.index }}
+                                    </span>
+                                    <span class="leading-relaxed">{{ passo }}</span>
+                                </li>
+                                {% endfor %}
+                            </ol>
+                        </div>
+                    </div>
+
+                    <div class="pt-4 border-t border-pastel-border">
+                        <button
+                            type="button"
+                            data-marcar-feita="{{ receita_key }}"
+                            class="w-full min-h-[48px] py-3 px-5 rounded-xl bg-pastel-sageText hover:bg-pastel-sageHover active:scale-[0.99] text-white font-bold text-sm flex items-center justify-center gap-2 transition-all shadow-sm"
+                        >
+                            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                            </svg>
+                            <span>Marcar como feita</span>
+                        </button>
+                    </div>
+                </div>
+            </article>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="pastel-card rounded-2xl p-5 text-xs sm:text-sm text-pastel-muted">
+            Não achamos uma receita completa com esses itens, mas veja logo abaixo opções onde falta bem pouco.
+        </div>
+        {% endif %}
+    </section>
+
+    <!-- 3. MAIS EMBAIXO: FALTAM POUCAS COISAS (Bege-Pêssego Pastel + Tags em Vermelho Pastel) -->
+    <section class="space-y-4 pt-3" aria-labelledby="titulo-faltam-poucas">
+        <div class="flex items-center justify-between gap-3">
+            <div>
+                <h2 id="titulo-faltam-poucas" class="font-editorial text-fluid-section font-bold text-[#FBF7F2] flex items-center gap-2.5">
+                    <span class="w-9 h-9 rounded-xl bg-pastel-peachBg border border-pastel-peachBorder text-pastel-peachText flex items-center justify-center text-base shrink-0">+</span>
+                    <span>Faltam Poucas Coisas</span>
+                </h2>
+                <p class="text-xs sm:text-sm text-[#D3E5D9] mt-1">
+                    Faltam só de 1 a 3 ingredientes.
+                </p>
+            </div>
+            <span class="shrink-0 text-xs font-bold px-3 py-1.5 rounded-full bg-pastel-peachBg border border-pastel-peachBorder text-pastel-peachText">
+                {{ resultado.receitas_faltam_poucas|length }} {{ 'opção' if resultado.receitas_faltam_poucas|length == 1 else 'opções' }}
+            </span>
+        </div>
+
+        {% if resultado.receitas_faltam_poucas %}
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            {% for receita in resultado.receitas_faltam_poucas %}
+            {% set receita_key = 'faltam-' ~ loop.index0 %}
+            <article class="pastel-card rounded-3xl overflow-hidden flex flex-col border-t-2 border-t-pastel-peachBorder">
+                <div class="p-5 sm:p-6 flex-1 flex flex-col justify-between gap-5">
+                    <div class="space-y-4">
+                        <div>
+                            <span class="inline-block text-[10px] font-bold uppercase tracking-widest text-pastel-peachText bg-pastel-peachBg border border-pastel-peachBorder px-2.5 py-1 rounded-full mb-2">
+                                Faltam {{ receita.ingredientes_faltantes|length }} {{ 'item' if receita.ingredientes_faltantes|length == 1 else 'itens' }}
+                            </span>
+                            <h3 class="font-editorial text-lg sm:text-xl font-bold text-pastel-ink leading-snug">{{ receita.titulo }}</h3>
+                        </div>
+
+                        <!-- Destaque claro dos itens que faltam em vermelho pastel -->
+                        <div class="rounded-2xl bg-pastel-blush border border-pastel-blushBorder p-3.5">
+                            <p class="text-[11px] font-bold uppercase tracking-widest text-pastel-redText mb-2 flex items-center gap-1.5">
+                                <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
+                                </svg>
+                                <span>O que falta:</span>
+                            </p>
+                            <div class="flex flex-wrap gap-1.5">
+                                {% for faltante in receita.ingredientes_faltantes %}
+                                <span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-white border border-pastel-blushBorder text-pastel-redText text-xs font-bold">
+                                    Falta: {{ faltante }}
+                                </span>
+                                {% endfor %}
+                            </div>
+                        </div>
+
+                        <div class="flex flex-wrap gap-2 text-xs font-semibold text-pastel-muted">
+                            <span class="inline-flex items-center gap-1.5 bg-pastel-inset border border-pastel-border px-3 py-1.5 rounded-lg">
+                                <svg class="w-3.5 h-3.5 text-pastel-peachText" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                </svg>
+                                {{ receita.tempo_preparo }}
+                            </span>
+                            <span class="bg-pastel-inset border border-pastel-border px-3 py-1.5 rounded-lg">{{ receita.porcoes }}</span>
+                            <span class="bg-pastel-inset border border-pastel-border px-3 py-1.5 rounded-lg">{{ receita.dificuldade }}</span>
+                        </div>
+
+                        <div>
+                            <h4 class="text-[11px] font-bold uppercase tracking-widest text-pastel-dim mb-2">Ingredientes</h4>
+                            <ul class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs sm:text-sm text-pastel-ink">
+                                {% for ing in receita.ingredientes %}
+                                <li class="flex items-start gap-2">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-pastel-red mt-2 shrink-0"></span>
+                                    <span>{{ ing }}</span>
+                                </li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+
+                        <div>
+                            <h4 class="text-[11px] font-bold uppercase tracking-widest text-pastel-dim mb-2">Modo de Preparo</h4>
+                            <ol class="space-y-2.5 text-xs sm:text-sm text-pastel-ink">
+                                {% for passo in receita.modo_preparo %}
+                                <li class="flex items-start gap-2.5">
+                                    <span class="w-6 h-6 rounded-lg bg-pastel-peachBg border border-pastel-peachBorder text-pastel-peachText font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">
+                                        {{ loop.index }}
+                                    </span>
+                                    <span class="leading-relaxed">{{ passo }}</span>
+                                </li>
+                                {% endfor %}
+                            </ol>
+                        </div>
+                    </div>
+
+                    <div class="pt-4 border-t border-pastel-border">
+                        <button
+                            type="button"
+                            data-marcar-feita="{{ receita_key }}"
+                            class="w-full min-h-[48px] py-3 px-5 rounded-xl bg-pastel-red hover:bg-pastel-redHover active:scale-[0.99] text-white font-bold text-sm pastel-red-shadow flex items-center justify-center gap-2 transition-all"
+                        >
+                            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                            </svg>
+                            <span>Marcar como feita</span>
+                        </button>
+                    </div>
+                </div>
+            </article>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="pastel-card rounded-2xl p-5 text-xs sm:text-sm text-pastel-muted">
+            As melhores opções já estão nas Receitas Possíveis acima.
+        </div>
+        {% endif %}
+    </section>
+
+    <!-- Dados estruturados das receitas para envio seguro ao marcar como feita -->
+    <script id="receitas-payload-map" type="application/json">
+        {{ receitas_payload | tojson }}
+    </script>
+
+    <!-- Botão Final para Nova Foto -->
+    <div class="pt-4 text-center">
+        <a
+            href="{{ url_for('cozinha.identificar') }}"
+            class="min-h-[48px] inline-flex items-center justify-center gap-2 w-full sm:w-auto px-7 py-3.5 rounded-xl bg-white hover:bg-pastel-inset border border-pastel-border hover:border-pastel-blushBorder text-pastel-ink font-bold text-sm transition-colors"
+        >
+            <svg class="w-5 h-5 text-pastel-red" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h2l1.5-2h7L17 7h2a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+            </svg>
+            <span>Enviar outra foto</span>
+        </a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

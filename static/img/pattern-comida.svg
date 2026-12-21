@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="280" height="280" viewBox="0 0 280 280" fill="none">
+  <g stroke="#F6EFE6" stroke-opacity="0.24" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Tomate -->
+    <g transform="translate(26 24) rotate(-8)">
+      <path d="M18 10c-9 0-15 6-15 14s6 15 15 15 15-7 15-15-6-14-15-14z"/>
+      <path d="M18 10c-2-4-5-6-8-5m8 5c2-4 5-6 8-5m-8 5V4"/>
+      <path d="M12 18c-2 2-3 5-2 8"/>
+    </g>
+
+    <!-- Queijo -->
+    <g transform="translate(118 22) rotate(10)">
+      <path d="M4 22L28 8l12 14H4z"/>
+      <path d="M4 22v12h36V22"/>
+      <circle cx="15" cy="28" r="2.2"/>
+      <circle cx="26" cy="27" r="2.8"/>
+      <circle cx="33" cy="30" r="1.6"/>
+    </g>
+
+    <!-- Cenoura -->
+    <g transform="translate(212 24) rotate(22)">
+      <path d="M12 12c4-2 9 0 11 4L11 42c-1 2-4 2-5 0L2 18c0-3 4-6 10-6z"/>
+      <path d="M11 11c-2-5-6-7-9-6m10 6c0-5 2-8 5-9m-4 9c4-4 8-4 10-2"/>
+      <path d="M7 22h7m-6 7h6"/>
+    </g>
+
+    <!-- Ovo frito -->
+    <g transform="translate(34 114) rotate(6)">
+      <path d="M16 4c8-2 17 2 20 9 3 6 0 14-5 18-6 4-15 4-21 0-6-4-9-11-6-18 2-5 7-8 12-9z"/>
+      <circle cx="19" cy="18" r="6.5"/>
+    </g>
+
+    <!-- Panela / Frigideira -->
+    <g transform="translate(124 116) rotate(-10)">
+      <path d="M6 16h28v10a10 10 0 01-10 10h-8A10 10 0 016 26V16z"/>
+      <path d="M34 20h12"/>
+      <path d="M14 10c0-3 2-4 2-6m6 6c0-3 2-4 2-6m6 6c0-3 2-4 2-6"/>
+    </g>
+
+    <!-- Croissant / Pão -->
+    <g transform="translate(212 118) rotate(-14)">
+      <path d="M4 24c3-10 12-16 22-16s19 6 22 16c-6 4-14 6-22 6s-16-2-22-6z"/>
+      <path d="M15 11c-1 6-1 12 0 18m11-21v22m11-19c1 6 1 12 0 18"/>
+    </g>
+
+    <!-- Folha de manjericão -->
+    <g transform="translate(28 206) rotate(-18)">
+      <path d="M8 34C6 18 16 6 34 6c0 18-10 28-26 28z"/>
+      <path d="M8 34L28 14m-11 11l-5-5m10-1l-4-4"/>
+    </g>
+
+    <!-- Pimentão -->
+    <g transform="translate(122 204) rotate(8)">
+      <path d="M14 11c-6 0-10 5-10 12 0 9 4 16 10 16 2 0 3-1 4-2 1 1 2 2 4 2 6 0 10-7 10-16 0-7-4-12-10-12-2 0-3 1-4 2-1-1-2-2-4-2z"/>
+      <path d="M18 11c0-4 2-7 5-8"/>
+    </g>
+
+    <!-- Garfo e Faca -->
+    <g transform="translate(218 204) rotate(12)">
+      <path d="M8 6v12m4-12v12m4-12v12M8 14a4 4 0 008 0M12 18v20"/>
+      <path d="M28 6c4 4 4 12 0 16v16"/>
+    </g>
+
+    <!-- Pequenos detalhes de tempero / estrelas culinárias -->
+    <circle cx="92" cy="84" r="2"/>
+    <circle cx="190" cy="88" r="1.8"/>
+    <circle cx="88" cy="182" r="1.8"/>
+    <circle cx="192" cy="186" r="2"/>
+    <circle cx="258" cy="258" r="1.8"/>
+  </g>
+</svg>
