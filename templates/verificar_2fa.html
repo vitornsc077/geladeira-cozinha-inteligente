@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+
+{% block title %}Verificação em 2 Fatores — Geladeira & Cozinha Inteligente{% endblock %}
+
+{% block content %}
+<div class="min-h-[82dvh] flex items-center justify-center py-4">
+    <div class="w-full max-w-md space-y-4">
+        <section class="pastel-card rounded-3xl p-6 sm:p-8 space-y-6 animate-fade-in">
+            <div class="text-center space-y-2.5">
+                <div class="w-14 h-14 mx-auto rounded-2xl bg-pastel-blush border border-pastel-blushBorder text-pastel-red flex items-center justify-center">
+                    <svg class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                    </svg>
+                </div>
+                <h1 class="font-editorial text-2xl font-bold text-pastel-ink tracking-tight">
+                    Confirme seu e-mail
+                </h1>
+                <p class="text-xs sm:text-sm text-pastel-muted leading-relaxed">
+                    Digite o código de 6 dígitos enviado para
+                    <strong class="text-pastel-ink">{{ email_mascarado }}</strong>.
+                </p>
+            </div>
+
+            {% if codigo_demo %}
+            <div class="rounded-2xl bg-pastel-peachBg border border-pastel-peachBorder p-4 text-xs text-pastel-peachText space-y-1.5">
+                <p class="font-bold">Modo de teste (e-mail ainda não configurado):</p>
+                <p>Seu código temporário é: <strong class="text-base tracking-widest text-pastel-ink">{{ codigo_demo }}</strong></p>
+                <p class="opacity-85">Configure <code>RESEND_API_KEY</code> ou <code>SMTP_*</code> na Vercel para enviar direto na caixa de entrada.</p>
+            </div>
+            {% endif %}
+
+            <form action="{{ url_for('auth.verificar_2fa') }}" method="POST" class="space-y-4">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                <div>
+                    <label for="codigo-2fa" class="block text-xs font-bold uppercase tracking-wider text-pastel-muted mb-1.5 text-center">
+                        Código de 6 dígitos
+                    </label>
+                    <input
+                        type="text"
+                        id="codigo-2fa"
+                        name="codigo"
+                        inputmode="numeric"
+                        autocomplete="one-time-code"
+                        pattern="[0-9]{6}"
+                        maxlength="6"
+                        required
+                        autofocus
+                        placeholder="000000"
+                        class="w-full min-h-[56px] px-4 py-3 rounded-xl border border-pastel-border bg-pastel-inset text-center text-2xl font-extrabold tracking-[0.45em] text-pastel-ink placeholder-pastel-dim/60 focus:bg-white focus:outline-none focus:border-pastel-red focus:ring-2 focus:ring-pastel-red/20 transition-colors"
+                    >
+                </div>
+
+                <button
+                    type="submit"
+                    class="w-full min-h-[48px] py-3.5 px-5 rounded-xl bg-pastel-red hover:bg-pastel-redHover active:scale-[0.99] text-white font-bold text-sm pastel-red-shadow transition-all"
+                >
+                    Confirmar código
+                </button>
+            </form>
+
+            <div class="pt-3 border-t border-pastel-border flex flex-col sm:flex-row items-center justify-between gap-3">
+                <form action="{{ url_for('auth.reenviar_2fa') }}" method="POST" class="w-full sm:w-auto">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button
+                        type="submit"
+                        class="w-full sm:w-auto min-h-[44px] px-4 py-2 rounded-xl bg-pastel-inset hover:bg-pastel-hover border border-pastel-border text-xs font-bold text-pastel-ink transition-colors"
+                    >
+                        Reenviar código
+                    </button>
+                </form>
+
+                <form action="{{ url_for('auth.cancelar_2fa') }}" method="POST" class="w-full sm:w-auto">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button
+                        type="submit"
+                        class="w-full sm:w-auto min-h-[44px] px-4 py-2 rounded-xl text-xs font-semibold text-pastel-muted hover:text-pastel-ink transition-colors"
+                    >
+                        Voltar ao login
+                    </button>
+                </form>
+            </div>
+        </section>
+    </div>
+</div>
+{% endblock %}

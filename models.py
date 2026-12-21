@@ -114,3 +114,29 @@ class HistoricoReceita(db.Model):
 
     def __repr__(self) -> str:
         return f"<HistoricoReceita {self.id}: {self.titulo}>"
+
+
+class CodigoVerificacao2FA(db.Model):
+    """Armazena códigos temporários de autenticação em 2 fatores (2FA) por e-mail."""
+
+    __tablename__ = "codigos_2fa"
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False, index=True)
+    codigo_hash = db.Column(db.String(256), nullable=False)
+    expira_em = db.Column(db.DateTime, nullable=False, index=True)
+    tentativas = db.Column(db.Integer, default=0, nullable=False)
+    usado = db.Column(db.Boolean, default=False, nullable=False)
+    criado_em = db.Column(db.DateTime, default=datetime.now, nullable=False)
+
+    def definir_codigo(self, codigo_texto: str) -> None:
+        self.codigo_hash = generate_password_hash(codigo_texto)
+
+    def verificar_codigo(self, codigo_texto: str) -> bool:
+        return check_password_hash(self.codigo_hash, codigo_texto)
+
+    def esta_expirado(self) -> bool:
+        return datetime.now() > self.expira_em
+
+    def __repr__(self) -> str:
+        return f"<CodigoVerificacao2FA {self.id} user={self.user_id} usado={self.usado}>"

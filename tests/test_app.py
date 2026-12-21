@@ -448,7 +448,70 @@ def test_bloqueio_open_redirect_no_login(client):
     assert resp_ok.headers["Location"].endswith("/historico")
 
 
+def test_fluxo_2fa_por_email_completo():
+    """Garante que o 2FA bloqueia acesso antes do código, valida erros e libera com o código certo."""
+
+    class TwoFactorTestConfig(TestConfig):
+        TWO_FACTOR_ENABLED = True
+
+    app = create_app(TwoFactorTestConfig)
+    with app.app_context():
+        db.create_all()
+        client = app.test_client()
+
+        codigo_enviado = {}
+
+        def fake_envio(*, destinatario, nome, codigo, config, minutos_validade=10):
+            from services.email_service import ResultadoEnvioEmail
+
+            codigo_enviado["destinatario"] = destinatario
+            codigo_enviado["codigo"] = codigo
+            return ResultadoEnvioEmail(enviado_real=True, provedor="resend")
+
+        with patch("routes.auth.enviar_codigo_2fa_email", side_effect=fake_envio):
+            # 1. Cadastro dispara 2FA em vez de logar direto
+            resp_cad = client.post(
+                "/cadastro",
+                data={
+                    "nome": "Vitor 2FA",
+                    "email": "vitor2fa@teste.com",
+                    "senha": "senha123",
+                    "confirmar_senha": "senha123",
+                },
+                follow_redirects=False,
+            )
+            assert resp_cad.status_code == 302
+            assert "/verificar-2fa" in resp_cad.headers["Location"]
+            assert codigo_enviado["destinatario"] == "vitor2fa@teste.com"
+            assert len(codigo_enviado["codigo"]) == 6
+
+            # 2. Ainda não pode acessar /sistema sem confirmar o código
+            resp_bloqueado = client.get("/sistema", follow_redirects=False)
+            assert resp_bloqueado.status_code == 302
+
+            # 3. Código incorreto retorna 401
+            resp_errado = client.post(
+                "/verificar-2fa",
+                data={"codigo": "000000" if codigo_enviado["codigo"] != "000000" else "999999"},
+                follow_redirects=False,
+            )
+            assert resp_errado.status_code == 401
+
+            # 4. Código correto libera acesso ao /sistema
+            resp_ok = client.post(
+                "/verificar-2fa",
+                data={"codigo": codigo_enviado["codigo"]},
+                follow_redirects=True,
+            )
+            assert resp_ok.status_code == 200
+            assert "Olá, Vitor!".encode("utf-8") in resp_ok.data
+
+        db.session.remove()
+        db.drop_all()
+
+
 def test_decompression_bomb_e_limites_payload(client):
+
     from services.image_service import ImageProcessingError, processar_imagem_upload
     from werkzeug.datastructures import FileStorage
 

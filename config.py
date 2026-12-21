@@ -52,6 +52,24 @@ class Config:
     GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
     GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite").strip()
 
+    # Autenticação em 2 fatores (2FA) por e-mail
+    TWO_FACTOR_ENABLED = os.getenv("TWO_FACTOR_ENABLED", "1").strip().lower() not in {
+        "0",
+        "false",
+        "no",
+    }
+    TWO_FACTOR_EXPIRATION_MINUTES = 10
+    TWO_FACTOR_MAX_ATTEMPTS = 5
+    TWO_FACTOR_RESEND_COOLDOWN_SECONDS = 30
+
+    # Provedor de e-mail (Resend API ou SMTP)
+    RESEND_API_KEY = os.getenv("RESEND_API_KEY", "").strip()
+    EMAIL_FROM = os.getenv("EMAIL_FROM", "").strip()
+    SMTP_HOST = os.getenv("SMTP_HOST", "").strip()
+    SMTP_PORT = int(os.getenv("SMTP_PORT", "587").strip() or "587")
+    SMTP_USER = os.getenv("SMTP_USER", "").strip()
+    SMTP_PASSWORD = os.getenv("SMTP_PASSWORD", "").strip()
+
     # Cookies de sessão compatíveis com mobile (iOS Safari / Chrome Android) e HTTPS da Vercel
     PERMANENT_SESSION_LIFETIME = timedelta(days=30)
     SESSION_COOKIE_HTTPONLY = True
@@ -68,6 +86,7 @@ class TestConfig(Config):
 
     TESTING = True
     CSRF_ENABLED = False
+    TWO_FACTOR_ENABLED = False
     SQLALCHEMY_DATABASE_URI = "sqlite:///:memory:"
     SECRET_KEY = "test-secret-key"
     GEMINI_API_KEY = "test-api-key"
