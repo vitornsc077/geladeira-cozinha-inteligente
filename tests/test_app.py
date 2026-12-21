@@ -284,3 +284,28 @@ def test_isolamento_de_historico_entre_usuarios(client):
     with client.application.app_context():
         assert db.session.get(HistoricoReceita, receita_id) is not None
 
+
+def test_sessao_resiliente_mobile_e_serverless_vercel(client):
+    """Simula troca de IP no mobile (4G/5G) e cold-start serverless limpando /tmp na Vercel."""
+    client.application.config["USING_EPHEMERAL_SQLITE"] = True
+    cadastrar_e_logar(client, nome="Vitor Mobile", email="vitor@mobile.com", senha="senha123")
+
+    # Simula uma nova instância serverless onde o SQLite /tmp começou vazio
+    with client.application.app_context():
+        db.session.query(User).delete()
+        db.session.commit()
+        assert User.query.count() == 0
+
+    # Simula requisição vindo de outro IP mobile via proxy da Vercel
+    resp = client.get(
+        "/identificar",
+        headers={
+            "X-Forwarded-For": "177.22.33.44",
+            "X-Forwarded-Proto": "https",
+        },
+        follow_redirects=False,
+    )
+    assert resp.status_code == 200
+    assert "Identificar Ingredientes".encode("utf-8") in resp.data
+
+

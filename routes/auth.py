@@ -1,6 +1,6 @@
 import re
 
-from flask import Blueprint, flash, redirect, render_template, request, url_for
+from flask import Blueprint, flash, redirect, render_template, request, session, url_for
 from flask_login import current_user, login_required, login_user, logout_user
 
 from models import User, db
@@ -8,6 +8,18 @@ from models import User, db
 auth_bp = Blueprint("auth", __name__)
 
 EMAIL_REGEX = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+
+def _salvar_sessao_usuario(usuario: User, lembrar: bool = True) -> None:
+    """Autentica o usuário e registra snapshot assinado na sessão para resiliência serverless."""
+    login_user(usuario, remember=lembrar)
+    session.permanent = True
+    session["user_snapshot"] = {
+        "id": usuario.id,
+        "nome": usuario.nome,
+        "email": usuario.email,
+        "senha_hash": usuario.senha_hash,
+    }
 
 
 @auth_bp.route("/", methods=["GET"])
@@ -43,7 +55,7 @@ def login():
         flash("E-mail ou senha inválidos. Verifique seus dados e tente novamente.", "erro")
         return render_template("auth.html", aba_ativa="login", email_login=email), 401
 
-    login_user(usuario, remember=lembrar)
+    _salvar_sessao_usuario(usuario, lembrar=lembrar)
     flash(f"Bem-vindo(a) de volta, {usuario.primeiro_nome}!", "sucesso")
 
     proxima = request.args.get("next")
@@ -98,7 +110,7 @@ def cadastro():
     db.session.add(novo_usuario)
     db.session.commit()
 
-    login_user(novo_usuario, remember=True)
+    _salvar_sessao_usuario(novo_usuario, lembrar=True)
     flash(f"Conta criada com sucesso! Bem-vindo(a), {novo_usuario.primeiro_nome}.", "sucesso")
     return redirect(url_for("cozinha.sistema"))
 
@@ -108,5 +120,6 @@ def cadastro():
 def logout():
     """Encerra a sessão do usuário atual."""
     logout_user()
+    session.pop("user_snapshot", None)
     flash("Você saiu da sua conta com segurança.", "info")
     return redirect(url_for("auth.inicio"))
