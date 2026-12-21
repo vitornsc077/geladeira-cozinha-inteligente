@@ -49,12 +49,12 @@ class AnaliseCozinhaResultado(BaseModel):
             "False se não houver comida, a imagem estiver borrada/escura/ilegível ou houver insumos insuficientes."
         )
     )
-    tipo_falha: Optional[Literal["leitura_imagem", "falta_insumos"]] = Field(
+    tipo_falha: Optional[str] = Field(
         default=None,
         description=(
             "Quando sucesso=False: use 'leitura_imagem' se não houver alimentos visíveis ou a foto "
             "estiver ilegível; use 'falta_insumos' se houver poucos itens insuficientes para receitas. "
-            "Quando sucesso=True, retorne null."
+            "Quando sucesso=True, retorne string vazia ou null."
         ),
     )
     motivo_falha: Optional[str] = Field(
@@ -85,39 +85,63 @@ class AnaliseCozinhaResultado(BaseModel):
 
 
 SYSTEM_INSTRUCTION = """
-Você é um Chef de Cozinha brasileiro experiente e especialista em visão computacional para alimentos.
-Sua tarefa é analisar uma foto enviada por um usuário (interior da geladeira, despensa, bancada ou ingredientes)
-e retornar um JSON estritamente aderente ao schema fornecido, sempre em português do Brasil.
-
-Regras rigorosas de análise:
-1. Identifique APENAS alimentos e ingredientes realmente visíveis na imagem. Nunca invente ingredientes que não estejam lá.
-2. Caso a foto NÃO contenha alimentos (ex: objeto aleatório, parede, tela, pessoa, documento) ou esteja muito escura,
-   borrada ou ilegível, defina:
-   - sucesso = false
-   - tipo_falha = "leitura_imagem"
-   - motivo_falha = explicação educada e clara do motivo.
-3. Caso a imagem contenha apenas 1 ingrediente muito limitado (ex: só uma garrafa de água ou só sal) que não permita
-   montar receitas coerentes, defina:
-   - sucesso = false
-   - tipo_falha = "falta_insumos"
-   - itens_identificados = os itens vistos
-   - motivo_falha = explicação clara informando que faltam insumos mínimos para gerar receitas.
-4. Quando houver alimentos suficientes (sucesso = true):
-   - Liste todos os itens identificados com nomes claros em português (ex: "Ovos", "Tomate", "Queijo muçarela").
-   - Em `receitas_possiveis`: sugira de 2 a 4 receitas práticas que podem ser feitas 100% com os itens da foto
-     (assumindo apenas básicos universais de cozinha: água, sal, pimenta e um fio de óleo/azeite). Deixe `ingredientes_faltantes` vazio.
-   - Em `receitas_faltam_poucas`: sugira de 2 a 4 receitas ótimas onde faltam APENAS de 1 a 3 ingredientes extras
-     para ficarem completas, preenchendo `ingredientes_faltantes` com esses 1 a 3 itens faltantes de forma bem clara.
-   - Escreva receitas práticas, realistas para o dia a dia no Brasil, com quantidades aproximadas e passo a passo objetivo.
+Você é um chef brasileiro prático. Analise a foto de ingredientes e retorne JSON estrito no schema, em português do Brasil.
+Regras:
+1. Liste APENAS alimentos realmente visíveis na foto.
+2. Sem alimentos visíveis ou foto ilegível: sucesso=false, tipo_falha="leitura_imagem", motivo_falha curto e educado.
+3. Poucos itens insuficientes para receita: sucesso=false, tipo_falha="falta_insumos", itens_identificados preenchido, motivo_falha curto.
+4. Quando sucesso=true:
+   - receitas_possiveis: exatamente 2 receitas práticas 100% com os itens da foto (+ água, sal, óleo). ingredientes_faltantes=[].
+   - receitas_faltam_poucas: exatamente 2 receitas quase completas faltando 1 a 3 itens (liste-os em ingredientes_faltantes).
+   - Seja objetivo: ingredientes curtos e modo_preparo em 3 a 5 passos diretos.
 """.strip()
 
 
 USER_PROMPT = (
-    "Analise cuidadosamente esta foto de ingredientes/geladeira. "
-    "Identifique os alimentos visíveis e sugira primeiro as receitas possíveis de fazer agora "
-    "e depois as receitas para as quais faltam apenas 1 a 3 ingredientes. "
-    "Se não houver comida legível ou faltarem insumos mínimos, informe o problema claramente."
+    "Identifique os alimentos visíveis na foto e retorne o JSON com 2 receitas possíveis agora "
+    "e 2 receitas onde faltam 1 a 3 itens. Se não houver alimentos legíveis ou faltarem insumos, retorne sucesso=false."
 )
+
+# Schema JSON plano (sem $defs / $ref / anyOf) para compilação instantânea e menor latência
+RECEITA_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "titulo": {"type": "string"},
+        "tempo_preparo": {"type": "string"},
+        "porcoes": {"type": "string"},
+        "dificuldade": {"type": "string"},
+        "ingredientes": {"type": "array", "items": {"type": "string"}},
+        "ingredientes_faltantes": {"type": "array", "items": {"type": "string"}},
+        "modo_preparo": {"type": "array", "items": {"type": "string"}},
+    },
+    "required": [
+        "titulo",
+        "tempo_preparo",
+        "porcoes",
+        "dificuldade",
+        "ingredientes",
+        "ingredientes_faltantes",
+        "modo_preparo",
+    ],
+}
+
+ANALISE_JSON_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "sucesso": {"type": "boolean"},
+        "tipo_falha": {"type": "string"},
+        "motivo_falha": {"type": "string"},
+        "itens_identificados": {"type": "array", "items": {"type": "string"}},
+        "receitas_possiveis": {"type": "array", "items": RECEITA_SCHEMA},
+        "receitas_faltam_poucas": {"type": "array", "items": RECEITA_SCHEMA},
+    },
+    "required": [
+        "sucesso",
+        "itens_identificados",
+        "receitas_possiveis",
+        "receitas_faltam_poucas",
+    ],
+}
 
 
 def _normalizar_resultado(resultado: AnaliseCozinhaResultado) -> AnaliseCozinhaResultado:
@@ -198,11 +222,11 @@ def analisar_ingredientes_e_sugerir_receitas(
 
     image_b64 = base64.b64encode(image_bytes).decode("ascii")
 
-    # Otimização de latência: modelos Gemini 4 usam thinking_level="high" por padrão;
-    # forçamos "low" para resposta rápida no celular. Modelos flash-lite já usam "minimal".
-    generation_config = None
+    # Otimização máxima de latência: flash-lite usa "minimal", Gemini 4 usa "low"
     if model_name.startswith("gemini-4-"):
-        generation_config = {"thinking_level": "low"}
+        generation_config = {"thinking_level": "low", "max_output_tokens": 1400}
+    else:
+        generation_config = {"thinking_level": "minimal", "max_output_tokens": 1400}
 
     try:
         client = genai.Client(api_key=api_key, http_options={"timeout": timeout_ms})
@@ -220,12 +244,11 @@ def analisar_ingredientes_e_sugerir_receitas(
             "response_format": {
                 "type": "text",
                 "mime_type": "application/json",
-                "schema": AnaliseCozinhaResultado.model_json_schema(),
+                "schema": ANALISE_JSON_SCHEMA,
             },
+            "generation_config": generation_config,
             "store": False,
         }
-        if generation_config:
-            kwargs["generation_config"] = generation_config
 
         interaction = client.interactions.create(**kwargs)
     except Exception as exc:

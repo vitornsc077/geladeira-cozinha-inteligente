@@ -248,7 +248,7 @@ def test_gemini_service_interactions_api_e_normalizacao():
 
     assert chamadas["api_key"] == "chave-teste"
     assert chamadas["model"] == "gemini-4-hydrogen"
-    assert chamadas["generation_config"] == {"thinking_level": "low"}
+    assert chamadas["generation_config"]["thinking_level"] == "low"
     assert chamadas["store"] is False
     assert chamadas["response_format"]["type"] == "text"
     assert chamadas["response_format"]["mime_type"] == "application/json"

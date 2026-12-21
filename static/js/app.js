@@ -261,8 +261,8 @@ function inicializarCapturaFoto() {
         abortController = new AbortController();
 
         try {
-            // Etapa 1: Comprimir imagem no navegador antes do upload
-            const arquivoOtimizado = await comprimirImagemCliente(arquivoAtual, 960, 0.8);
+            // Etapa 1: Comprimir imagem no navegador antes do upload (640px = envio ultra-rápido)
+            const arquivoOtimizado = await comprimirImagemCliente(arquivoAtual, 640, 0.75);
             if (abortController.signal.aborted) return;
 
             // Etapa 2: Enviar para a IA

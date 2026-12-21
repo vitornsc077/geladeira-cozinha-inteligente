@@ -47,7 +47,7 @@ def _converter_para_rgb(imagem: Image.Image) -> Image.Image:
 def processar_imagem_upload(
     arquivo: FileStorage,
     extensoes_permitidas: Iterable[str],
-    dimensao_maxima: int = 960,
+    dimensao_maxima: int = 640,
 ) -> ImagemProcessada:
     """
     Valida, corrige rotação EXIF, redimensiona e comprime em JPEG a foto enviada pelo celular.
