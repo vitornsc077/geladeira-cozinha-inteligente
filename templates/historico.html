@@ -107,6 +107,7 @@
                     method="POST"
                     onsubmit="return confirm('Remover esta receita do histórico?');"
                 >
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <button
                         type="submit"
                         class="min-w-[44px] min-h-[44px] p-2.5 rounded-xl bg-pastel-inset hover:bg-pastel-blush border border-pastel-border hover:border-pastel-blushBorder text-pastel-muted hover:text-pastel-redText flex items-center justify-center transition-colors"

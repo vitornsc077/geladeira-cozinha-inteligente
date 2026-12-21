@@ -16,10 +16,14 @@ def _normalizar_database_url(url: str) -> str:
     return url
 
 
+DEFAULT_SECRET_KEY = "chave-dev-geladeira-cozinha-trocar-em-producao"
+
+
 class Config:
     """Configurações principais da aplicação Flask."""
 
-    SECRET_KEY = os.getenv("SECRET_KEY", "chave-dev-geladeira-cozinha-trocar-em-producao")
+    SECRET_KEY = os.getenv("SECRET_KEY", DEFAULT_SECRET_KEY)
+    CSRF_ENABLED = True
 
     # Banco de dados: usa DATABASE_URL / POSTGRES_URL se configurado;
     # caso contrário usa SQLite (/tmp na Vercel, instance/ localmente)
@@ -63,6 +67,7 @@ class TestConfig(Config):
     """Configurações isoladas para execução de testes automatizados."""
 
     TESTING = True
+    CSRF_ENABLED = False
     SQLALCHEMY_DATABASE_URI = "sqlite:///:memory:"
     SECRET_KEY = "test-secret-key"
     GEMINI_API_KEY = "test-api-key"

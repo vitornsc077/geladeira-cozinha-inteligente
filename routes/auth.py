@@ -1,4 +1,5 @@
 import re
+from urllib.parse import urlsplit
 
 from flask import Blueprint, flash, redirect, render_template, request, session, url_for
 from flask_login import current_user, login_required, login_user, logout_user
@@ -10,6 +11,19 @@ auth_bp = Blueprint("auth", __name__)
 EMAIL_REGEX = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 
+def _url_redirecionamento_seguro(destino: str | None) -> bool:
+    """Garante que o destino de redirect seja estritamente relativo ao próprio host."""
+    if not destino or "\\" in destino:
+        return False
+    partes = urlsplit(destino)
+    return (
+        partes.scheme == ""
+        and partes.netloc == ""
+        and partes.path.startswith("/")
+        and not partes.path.startswith("//")
+    )
+
+
 def _salvar_sessao_usuario(usuario: User, lembrar: bool = True) -> None:
     """Autentica o usuário e registra snapshot assinado na sessão para resiliência serverless."""
     login_user(usuario, remember=lembrar)
@@ -18,7 +32,6 @@ def _salvar_sessao_usuario(usuario: User, lembrar: bool = True) -> None:
         "id": usuario.id,
         "nome": usuario.nome,
         "email": usuario.email,
-        "senha_hash": usuario.senha_hash,
     }
 
 
@@ -59,7 +72,7 @@ def login():
     flash(f"Bem-vindo(a) de volta, {usuario.primeiro_nome}!", "sucesso")
 
     proxima = request.args.get("next")
-    if proxima and proxima.startswith("/") and not proxima.startswith("//"):
+    if _url_redirecionamento_seguro(proxima):
         return redirect(proxima)
     return redirect(url_for("cozinha.sistema"))
 
@@ -115,7 +128,7 @@ def cadastro():
     return redirect(url_for("cozinha.sistema"))
 
 
-@auth_bp.route("/logout", methods=["POST", "GET"])
+@auth_bp.route("/logout", methods=["POST"])
 @login_required
 def logout():
     """Encerra a sessão do usuário atual."""

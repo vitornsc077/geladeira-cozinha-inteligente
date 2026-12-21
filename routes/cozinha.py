@@ -18,6 +18,24 @@ from services.image_service import ImageProcessingError, processar_imagem_upload
 
 cozinha_bp = Blueprint("cozinha", __name__)
 
+MAX_ITENS_LISTA = 50
+MAX_TAMANHO_ITEM = 150
+MAX_TAMANHO_PASSO = 500
+
+
+def _sanitizar_lista_strings(
+    valor, *, max_itens: int = MAX_ITENS_LISTA, max_chars: int = MAX_TAMANHO_ITEM
+) -> list[str] | None:
+    """Valida que o valor é uma lista e limita quantidade de itens e tamanho de cada texto."""
+    if not isinstance(valor, list):
+        return None
+    limpos: list[str] = []
+    for item in valor[:max_itens]:
+        texto = str(item).strip()
+        if texto:
+            limpos.append(texto[:max_chars])
+    return limpos
+
 
 @cozinha_bp.route("/sistema", methods=["GET"])
 @login_required
@@ -140,14 +158,27 @@ def marcar_receita_como_feita():
     if not titulo:
         return jsonify({"ok": False, "erro": "O título da receita é obrigatório."}), 400
 
-    ingredientes = payload.get("ingredientes") or []
-    ingredientes_faltantes = payload.get("ingredientes_faltantes") or []
-    modo_preparo = payload.get("modo_preparo") or []
-    itens_identificados = payload.get("itens_identificados") or []
+    ingredientes = _sanitizar_lista_strings(payload.get("ingredientes") or [])
+    ingredientes_faltantes = _sanitizar_lista_strings(
+        payload.get("ingredientes_faltantes") or []
+    )
+    modo_preparo = _sanitizar_lista_strings(
+        payload.get("modo_preparo") or [],
+        max_itens=MAX_ITENS_LISTA,
+        max_chars=MAX_TAMANHO_PASSO,
+    )
+    itens_identificados = _sanitizar_lista_strings(
+        payload.get("itens_identificados") or []
+    )
 
-    if not isinstance(ingredientes, list) or not isinstance(modo_preparo, list):
+    if (
+        ingredientes is None
+        or ingredientes_faltantes is None
+        or modo_preparo is None
+        or itens_identificados is None
+    ):
         return (
-            jsonify({"ok": False, "erro": "Ingredientes e modo de preparo devem ser listas."}),
+            jsonify({"ok": False, "erro": "Os campos de listas da receita devem ser arrays válidos."}),
             400,
         )
 
@@ -162,13 +193,13 @@ def marcar_receita_como_feita():
         porcoes=str(payload.get("porcoes", "Não informado"))[:60],
         dificuldade=str(payload.get("dificuldade", "Fácil"))[:40],
         categoria=categoria,
-        ingredientes_json=json.dumps([str(i) for i in ingredientes], ensure_ascii=False),
+        ingredientes_json=json.dumps(ingredientes, ensure_ascii=False),
         ingredientes_faltantes_json=json.dumps(
-            [str(i) for i in ingredientes_faltantes], ensure_ascii=False
+            ingredientes_faltantes, ensure_ascii=False
         ),
-        modo_preparo_json=json.dumps([str(p) for p in modo_preparo], ensure_ascii=False),
+        modo_preparo_json=json.dumps(modo_preparo, ensure_ascii=False),
         itens_identificados_json=json.dumps(
-            [str(i) for i in itens_identificados], ensure_ascii=False
+            itens_identificados, ensure_ascii=False
         ),
     )
 

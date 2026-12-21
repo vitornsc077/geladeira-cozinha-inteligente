@@ -70,6 +70,7 @@
                 <!-- Formulário: LOGIN -->
                 <div id="painel-login" class="{% if aba_ativa != 'login' %}hidden{% endif %}">
                     <form action="{{ url_for('auth.login') }}" method="POST" class="space-y-4">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <div>
                             <label for="login-email" class="block text-[11px] font-bold uppercase tracking-wider text-pastel-muted mb-1.5">E-mail</label>
                             <input
@@ -127,6 +128,7 @@
                 <!-- Formulário: CADASTRO -->
                 <div id="painel-cadastro" class="{% if aba_ativa != 'cadastro' %}hidden{% endif %}">
                     <form action="{{ url_for('auth.cadastro') }}" method="POST" class="space-y-4">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <div>
                             <label for="cadastro-nome" class="block text-[11px] font-bold uppercase tracking-wider text-pastel-muted mb-1.5">Nome</label>
                             <input

@@ -6,6 +6,9 @@ from typing import Iterable
 from PIL import Image, ImageOps, UnidentifiedImageError
 from werkzeug.datastructures import FileStorage
 
+# Limite defensivo contra ataques de bomba de descompressão (DoS por RAM/CPU)
+Image.MAX_IMAGE_PIXELS = 25_000_000
+
 
 class ImageProcessingError(Exception):
     """Erro disparado quando a imagem enviada não pode ser lida ou processada."""
@@ -103,6 +106,10 @@ def processar_imagem_upload(
             )
     except ImageProcessingError:
         raise
+    except Image.DecompressionBombError as exc:
+        raise ImageProcessingError(
+            "A imagem enviada possui resolução excessivamente alta e não pode ser processada com segurança."
+        ) from exc
     except (UnidentifiedImageError, OSError, ValueError) as exc:
         raise ImageProcessingError(
             "Não foi possível ler a imagem enviada. Verifique se o arquivo é uma foto válida e tente novamente."

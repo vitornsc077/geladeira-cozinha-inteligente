@@ -6,6 +6,11 @@ document.addEventListener("DOMContentLoaded", () => {
     inicializarHistorico();
 });
 
+function obterCsrfToken() {
+    const meta = document.querySelector('meta[name="csrf-token"]');
+    return meta ? meta.getAttribute("content") || "" : "";
+}
+
 /* -------------------------------------------------------------------------- */
 /* 1. Abas de Autenticação (Já tenho conta / Não tenho conta)                 */
 /* -------------------------------------------------------------------------- */
@@ -271,15 +276,25 @@ function inicializarCapturaFoto() {
 
             const formData = new FormData();
             formData.append("foto", arquivoOtimizado, arquivoOtimizado.name || "ingredientes.jpg");
+            const csrfToken = obterCsrfToken();
+            if (csrfToken) {
+                formData.append("csrf_token", csrfToken);
+            }
 
             const resposta = await fetch(form.action, {
                 method: "POST",
+                headers: csrfToken ? { "X-CSRF-Token": csrfToken } : {},
                 body: formData,
                 signal: abortController.signal,
             });
 
             const html = await resposta.text();
             const doc = new DOMParser().parseFromString(html, "text/html");
+            const novoCsrfMeta = doc.querySelector('meta[name="csrf-token"]');
+            const csrfMetaAtual = document.querySelector('meta[name="csrf-token"]');
+            if (novoCsrfMeta && csrfMetaAtual) {
+                csrfMetaAtual.setAttribute("content", novoCsrfMeta.getAttribute("content") || "");
+            }
             const novoMain = doc.querySelector("main");
             const mainAtual = document.querySelector("main");
 
@@ -310,6 +325,54 @@ function inicializarCapturaFoto() {
 /* -------------------------------------------------------------------------- */
 /* 3. Botão "Marcar como feita" via AJAX                                      */
 /* -------------------------------------------------------------------------- */
+function criarConteudoBotaoSpinner(texto) {
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("class", "w-4 h-4 animate-spin");
+    svg.setAttribute("fill", "none");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("aria-hidden", "true");
+
+    const circle = document.createElementNS(ns, "circle");
+    circle.setAttribute("class", "opacity-25");
+    circle.setAttribute("cx", "12");
+    circle.setAttribute("cy", "12");
+    circle.setAttribute("r", "10");
+    circle.setAttribute("stroke", "currentColor");
+    circle.setAttribute("stroke-width", "4");
+
+    const path = document.createElementNS(ns, "path");
+    path.setAttribute("class", "opacity-75");
+    path.setAttribute("fill", "currentColor");
+    path.setAttribute("d", "M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z");
+
+    svg.append(circle, path);
+    const span = document.createElement("span");
+    span.textContent = texto;
+    return [svg, span];
+}
+
+function criarConteudoBotaoCheck(texto) {
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("class", "w-5 h-5");
+    svg.setAttribute("fill", "none");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("stroke", "currentColor");
+    svg.setAttribute("stroke-width", "2.5");
+    svg.setAttribute("aria-hidden", "true");
+
+    const path = document.createElementNS(ns, "path");
+    path.setAttribute("stroke-linecap", "round");
+    path.setAttribute("stroke-linejoin", "round");
+    path.setAttribute("d", "M5 13l4 4L19 7");
+
+    svg.appendChild(path);
+    const span = document.createElement("span");
+    span.textContent = texto;
+    return [svg, span];
+}
+
 function inicializarMarcarComoFeita() {
     const payloadScript = document.getElementById("receitas-payload-map");
     if (!payloadScript) return;
@@ -328,20 +391,20 @@ function inicializarMarcarComoFeita() {
             const receita = dados.mapa && dados.mapa[chave];
             if (!receita || btn.dataset.salva === "true") return;
 
-            const textoOriginal = btn.innerHTML;
+            const nosOriginais = Array.from(btn.childNodes).map((node) => node.cloneNode(true));
             btn.disabled = true;
-            btn.innerHTML = `
-                <svg class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
-                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
-                </svg>
-                <span>Salvando...</span>
-            `;
+            btn.replaceChildren(...criarConteudoBotaoSpinner("Salvando..."));
 
             try {
+                const headers = { "Content-Type": "application/json" };
+                const csrfToken = obterCsrfToken();
+                if (csrfToken) {
+                    headers["X-CSRF-Token"] = csrfToken;
+                }
+
                 const resposta = await fetch("/api/receitas/marcar-feita", {
                     method: "POST",
-                    headers: { "Content-Type": "application/json" },
+                    headers,
                     body: JSON.stringify({
                         ...receita,
                         itens_identificados: dados.itens_identificados || [],
@@ -356,16 +419,11 @@ function inicializarMarcarComoFeita() {
                 btn.dataset.salva = "true";
                 btn.className =
                     "w-full min-h-[48px] py-3 px-5 rounded-xl bg-pastel-sageBg text-pastel-sageText border border-pastel-sageBorder font-bold text-sm flex items-center justify-center gap-2 cursor-default";
-                btn.innerHTML = `
-                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-                    </svg>
-                    <span>Salva no histórico</span>
-                `;
+                btn.replaceChildren(...criarConteudoBotaoCheck("Salva no histórico"));
                 mostrarToast(json.mensagem || "Receita salva no histórico!", "sucesso");
             } catch (erro) {
                 btn.disabled = false;
-                btn.innerHTML = textoOriginal;
+                btn.replaceChildren(...nosOriginais);
                 mostrarToast(erro.message || "Não foi possível salvar agora.", "erro");
             }
         });

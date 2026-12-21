@@ -290,11 +290,14 @@ def test_sessao_resiliente_mobile_e_serverless_vercel(client):
     client.application.config["USING_EPHEMERAL_SQLITE"] = True
     cadastrar_e_logar(client, nome="Vitor Mobile", email="vitor@mobile.com", senha="senha123")
 
-    # Simula uma nova instância serverless onde o SQLite /tmp começou vazio
+    # Simula uma nova instância serverless onde o SQLite /tmp e o contexto g começam vazios
+    from flask import g
+
     with client.application.app_context():
         db.session.query(User).delete()
         db.session.commit()
         assert User.query.count() == 0
+    g.pop("_login_user", None)
 
     # Simula requisição vindo de outro IP mobile via proxy da Vercel
     resp = client.get(
@@ -307,5 +310,176 @@ def test_sessao_resiliente_mobile_e_serverless_vercel(client):
     )
     assert resp.status_code == 200
     assert "Identificar Ingredientes".encode("utf-8") in resp.data
+
+    # Reidratação não deve restaurar senha_hash verificável
+    with client.application.app_context():
+        reidratado = User.query.filter_by(email="vitor@mobile.com").first()
+        assert reidratado is not None
+        assert reidratado.senha_hash == "!rehydrated"
+        assert reidratado.verificar_senha("senha123") is False
+
+
+def test_security_headers_http(client):
+    resp = client.get("/")
+    assert resp.headers.get("X-Content-Type-Options") == "nosniff"
+    assert resp.headers.get("X-Frame-Options") == "DENY"
+    assert resp.headers.get("Referrer-Policy") == "strict-origin-when-cross-origin"
+    assert resp.headers.get("Permissions-Policy") == "geolocation=(), microphone=(), camera=(self)"
+    assert "Strict-Transport-Security" not in resp.headers
+
+    resp_https = client.get("/", headers={"X-Forwarded-Proto": "https"})
+    assert (
+        resp_https.headers.get("Strict-Transport-Security")
+        == "max-age=31536000; includeSubDomains"
+    )
+
+
+def test_sessao_nao_expoe_senha_hash(client):
+    cadastrar_e_logar(client, nome="Seguranca", email="sec@teste.com", senha="MinhaSenha123")
+    with client.session_transaction() as sess:
+        snapshot = sess.get("user_snapshot")
+        assert isinstance(snapshot, dict)
+        assert snapshot.get("email") == "sec@teste.com"
+        assert "senha_hash" not in snapshot
+
+
+def test_protecao_csrf_habilitada():
+    import re
+
+    class CsrfTestConfig(TestConfig):
+        CSRF_ENABLED = True
+
+    app = create_app(CsrfTestConfig)
+    with app.app_context():
+        db.create_all()
+        test_client = app.test_client()
+
+        # 1. POST de cadastro sem token CSRF deve ser bloqueado com 403
+        resp_sem_token = test_client.post(
+            "/cadastro",
+            data={
+                "nome": "Sem Token",
+                "email": "semtoken@teste.com",
+                "senha": "segredo123",
+                "confirmar_senha": "segredo123",
+            },
+        )
+        assert resp_sem_token.status_code == 403
+
+        # 2. Extrai token CSRF do meta tag na página inicial e envia formulário válido
+        pagina_inicial = test_client.get("/")
+        assert pagina_inicial.status_code == 200
+        match = re.search(
+            r'<meta\s+name="csrf-token"\s+content="([^"]+)"',
+            pagina_inicial.data.decode("utf-8"),
+        )
+        assert match is not None
+        csrf_token = match.group(1)
+
+        resp_com_token = test_client.post(
+            "/cadastro",
+            data={
+                "csrf_token": csrf_token,
+                "nome": "Com Token",
+                "email": "comtoken@teste.com",
+                "senha": "segredo123",
+                "confirmar_senha": "segredo123",
+            },
+            follow_redirects=False,
+        )
+        assert resp_com_token.status_code == 302
+
+        # 3. POST na API JSON sem X-CSRF-Token deve ser bloqueado com 403 JSON
+        resp_api_sem_csrf = test_client.post(
+            "/api/receitas/marcar-feita",
+            json={
+                "titulo": "Teste CSRF",
+                "ingredientes": ["Ovo"],
+                "modo_preparo": ["Frite."],
+            },
+        )
+        assert resp_api_sem_csrf.status_code == 403
+        assert resp_api_sem_csrf.get_json()["ok"] is False
+
+        # 4. POST na API JSON com X-CSRF-Token válido deve ser aceito (201)
+        resp_api_com_csrf = test_client.post(
+            "/api/receitas/marcar-feita",
+            headers={"X-CSRF-Token": csrf_token},
+            json={
+                "titulo": "Teste CSRF OK",
+                "ingredientes": ["Ovo"],
+                "modo_preparo": ["Frite."],
+            },
+        )
+        assert resp_api_com_csrf.status_code == 201
+        assert resp_api_com_csrf.get_json()["ok"] is True
+
+        db.session.remove()
+        db.drop_all()
+
+
+def test_bloqueio_open_redirect_no_login(client):
+    cadastrar_e_logar(client, nome="Lucas", email="lucas@teste.com", senha="senha123")
+    client.post("/logout")
+
+    destinos_maliciosos = [
+        "https://evil.example/phishing",
+        "//evil.example/phishing",
+        "/\\evil.example/phishing",
+        "javascript:alert(1)",
+    ]
+    for destino in destinos_maliciosos:
+        resp = client.post(
+            f"/login?next={destino}",
+            data={"email": "lucas@teste.com", "senha": "senha123"},
+            follow_redirects=False,
+        )
+        assert resp.status_code == 302
+        assert resp.headers["Location"].endswith("/sistema")
+        client.post("/logout")
+
+    # Destino interno legítimo deve continuar funcionando
+    resp_ok = client.post(
+        "/login?next=/historico",
+        data={"email": "lucas@teste.com", "senha": "senha123"},
+        follow_redirects=False,
+    )
+    assert resp_ok.status_code == 302
+    assert resp_ok.headers["Location"].endswith("/historico")
+
+
+def test_decompression_bomb_e_limites_payload(client):
+    from services.image_service import ImageProcessingError, processar_imagem_upload
+    from werkzeug.datastructures import FileStorage
+
+    # Verifica limite MAX_IMAGE_PIXELS e tratamento de DecompressionBombError
+    assert Image.MAX_IMAGE_PIXELS == 25_000_000
+    arquivo_fake = FileStorage(
+        stream=criar_imagem_teste(), filename="bomba.jpg", content_type="image/jpeg"
+    )
+    with patch(
+        "services.image_service.Image.open",
+        side_effect=Image.DecompressionBombError("muitos pixels"),
+    ):
+        with pytest.raises(ImageProcessingError):
+            processar_imagem_upload(arquivo_fake, extensoes_permitidas={"jpg", "jpeg"})
+
+    # Verifica limites de tamanho no payload de /api/receitas/marcar-feita
+    cadastrar_e_logar(client, nome="Limites", email="limites@teste.com", senha="senha123")
+    resp = client.post(
+        "/api/receitas/marcar-feita",
+        json={
+            "titulo": "A" * 500,
+            "ingredientes": [f"Ingrediente {i} " + "x" * 200 for i in range(100)],
+            "modo_preparo": [f"Passo {i} " + "y" * 700 for i in range(100)],
+        },
+    )
+    assert resp.status_code == 201
+    dados = resp.get_json()["receita"]
+    assert len(dados["titulo"]) == 200
+    assert len(dados["ingredientes"]) == 50
+    assert len(dados["ingredientes"][0]) == 150
+    assert len(dados["modo_preparo"]) == 50
+    assert len(dados["modo_preparo"][0]) == 500
 
 

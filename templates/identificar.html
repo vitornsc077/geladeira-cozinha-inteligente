@@ -40,6 +40,7 @@
             enctype="multipart/form-data"
             class="lg:col-span-7 space-y-4"
         >
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <!-- Inputs reais de captura: câmera traseira (principal) e galeria (secundária) -->
             <input type="file" id="input-camera" accept="image/*" capture="environment" class="sr-only">
             <input type="file" id="input-galeria" accept="image/*" class="sr-only">

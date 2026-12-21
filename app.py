@@ -1,13 +1,27 @@
-from flask import Flask, current_app, flash, redirect, session, url_for
+import os
+import secrets
+
+from flask import Flask, abort, current_app, flash, jsonify, redirect, request, session, url_for
 from flask_login import LoginManager
 from werkzeug.exceptions import RequestEntityTooLarge
 from werkzeug.middleware.proxy_fix import ProxyFix
 
-from config import Config
+from config import Config, DEFAULT_SECRET_KEY
 from models import User, db
 from routes.auth import auth_bp
 from routes.cozinha import cozinha_bp
 from utils.network import obter_ip_local
+
+CSRF_PROTECTED_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
+
+
+def _obter_csrf_token() -> str:
+    """Gera (se necessário) e retorna o token CSRF armazenado na sessão."""
+    token = session.get("_csrf_token")
+    if not isinstance(token, str) or len(token) < 32:
+        token = secrets.token_urlsafe(32)
+        session["_csrf_token"] = token
+    return token
 
 login_manager = LoginManager()
 login_manager.login_view = "auth.inicio"
@@ -41,7 +55,7 @@ def load_user(user_id: str) -> User | None:
                 id=uid,
                 nome=str(snap.get("nome", "Usuário")),
                 email=str(snap["email"]),
-                senha_hash=str(snap.get("senha_hash", "")),
+                senha_hash="!rehydrated",
             )
             db.session.add(reidratado)
             db.session.commit()
@@ -55,11 +69,73 @@ def create_app(config_class: type[Config] = Config) -> Flask:
     app = Flask(__name__)
     app.config.from_object(config_class)
 
+    if (
+        not app.config.get("TESTING")
+        and app.config.get("SECRET_KEY") == DEFAULT_SECRET_KEY
+    ):
+        if app.config.get("IS_VERCEL"):
+            app.logger.error(
+                "ALERTA DE SEGURANÇA: SECRET_KEY padrão em uso em produção! "
+                "Configure a variável de ambiente SECRET_KEY imediatamente."
+            )
+        else:
+            app.logger.warning(
+                "SECRET_KEY padrão em uso. Defina uma SECRET_KEY forte no arquivo .env antes de publicar."
+            )
+
     # Respeita cabeçalhos X-Forwarded-For / X-Forwarded-Proto do proxy reverso (Vercel / ngrok)
     app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1)
 
     db.init_app(app)
     login_manager.init_app(app)
+
+    app.jinja_env.globals["csrf_token"] = _obter_csrf_token
+
+    @app.before_request
+    def _proteger_csrf():
+        if not app.config.get("CSRF_ENABLED", True):
+            return None
+        if request.method not in CSRF_PROTECTED_METHODS:
+            return None
+
+        token_sessao = session.get("_csrf_token")
+        token_enviado = (
+            request.headers.get("X-CSRF-Token")
+            or request.form.get("csrf_token")
+            or ""
+        )
+        if (
+            not isinstance(token_sessao, str)
+            or not token_sessao
+            or not isinstance(token_enviado, str)
+            or not secrets.compare_digest(token_sessao, token_enviado)
+        ):
+            if request.path.startswith("/api/") or request.is_json:
+                return (
+                    jsonify(
+                        {
+                            "ok": False,
+                            "erro": "Token CSRF inválido ou ausente. Recarregue a página e tente novamente.",
+                        }
+                    ),
+                    403,
+                )
+            abort(403)
+        return None
+
+    @app.after_request
+    def _adicionar_headers_seguranca(response):
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "DENY")
+        response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+        response.headers.setdefault(
+            "Permissions-Policy", "geolocation=(), microphone=(), camera=(self)"
+        )
+        if request.is_secure:
+            response.headers.setdefault(
+                "Strict-Transport-Security", "max-age=31536000; includeSubDomains"
+            )
+        return response
 
     app.register_blueprint(auth_bp)
     app.register_blueprint(cozinha_bp)
@@ -96,4 +172,4 @@ if __name__ == "__main__":
     print("  Para acesso externo via HTTPS, veja as instruções de ngrok no README.md.")
     print("=" * 64 + "\n")
 
-    app.run(host=host, port=port, debug=True)
+    app.run(host=host, port=port, debug=os.getenv("FLASK_DEBUG") == "1")
